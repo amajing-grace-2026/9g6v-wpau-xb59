@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1117">
+<title>Ngebut Malang</title>
+<link rel="icon" href="brand/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117; --panel:rgba(12,16,24,.82); --ink:#f4f6fa; --muted:#9aa4b2;
+  --accent:#ffb300; --accent2:#00e5ff; --good:#4caf50; --bad:#ff5252;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:'Rajdhani',system-ui,sans-serif;user-select:none}
+canvas#gl{display:block;position:fixed;inset:0;width:100%;height:100%}
+.hidden{display:none!important}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none}
+#speedo{position:absolute;right:24px;bottom:22px;text-align:right;text-shadow:0 2px 8px #000}
+#speed{font-size:84px;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums}
+#speedUnit{font-size:18px;color:var(--muted);letter-spacing:2px}
+#gearRow{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:4px}
+#gear{font-size:30px;font-weight:700;color:var(--accent);min-width:28px;text-align:center;
+  border:2px solid var(--accent);border-radius:6px;padding:0 6px}
+#rpm{width:180px;height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden}
+#rpmFill{height:100%;width:0;background:linear-gradient(90deg,#4caf50,#ffeb3b 70%,#ff5252)}
+#boostWrap{margin-top:8px;display:flex;gap:8px;justify-content:flex-end;align-items:center;font-size:14px;color:var(--muted)}
+#boost{width:120px;height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}
+#boostFill{height:100%;width:100%;background:var(--accent2)}
+
+#raceInfo{position:absolute;left:20px;top:16px;text-shadow:0 2px 6px #000}
+#timer{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
+#pos{font-size:26px;font-weight:700;color:var(--accent)}
+#cp{font-size:18px;color:var(--muted)}
+#street{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;
+  background:var(--panel);padding:6px 16px;border-radius:20px;font-size:18px;font-weight:600;
+  white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:var(--panel);
+  border-left:4px solid var(--accent);padding:10px 18px;border-radius:8px;font-size:22px;font-weight:600;
+  opacity:0;transition:opacity .4s;white-space:nowrap}
+#toast.show{opacity:1}
+#center{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:120px;font-weight:700;
+  color:var(--accent);text-shadow:0 4px 20px #000}
+#warn{position:absolute;left:50%;top:26%;transform:translateX(-50%);color:var(--bad);font-size:26px;
+  font-weight:700;text-shadow:0 2px 8px #000}
+#arrow{position:absolute;left:50%;top:60px;width:56px;height:56px;margin-left:-28px}
+#minimap{position:absolute;left:20px;bottom:20px;width:210px;height:210px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.7);box-shadow:0 4px 18px #000;background:#26302a}
+#help{position:absolute;right:20px;top:16px;font-size:14px;color:var(--muted);text-align:right;
+  background:var(--panel);padding:8px 12px;border-radius:8px;line-height:1.5}
+
+/* ---------- Menus ---------- */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at top,rgba(30,40,60,.85),rgba(5,8,12,.95));overflow:auto;padding:16px}
+.card{width:min(860px,100%);background:var(--panel);border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:24px 28px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+h1{margin:0;font-size:56px;line-height:1;letter-spacing:1px}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:18px;margin:6px 0 18px}
+h2{font-size:20px;margin:18px 0 8px;color:var(--accent2);letter-spacing:1px;text-transform:uppercase}
+.routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.rbtn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;
+  padding:10px 14px;text-align:left;transition:.15s}
+.rbtn:hover,.rbtn:focus-visible{background:rgba(255,179,0,.15);border-color:var(--accent);outline:none}
+.rbtn b{display:block;font-size:20px}
+.rbtn small{color:var(--muted);font-size:14px;display:block}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;margin-right:6px;
+  text-transform:uppercase;letter-spacing:1px}
+.tag.dekat{background:#2e7d32}.tag.sedang{background:#ef6c00}.tag.jauh{background:#c62828}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.btn{background:var(--accent);color:#111;border:0;border-radius:10px;padding:10px 22px;font-size:20px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.25)}
+.keys{color:var(--muted);font-size:15px;line-height:1.6;columns:2;column-gap:24px}
+.keys kbd{background:#222a36;border:1px solid #3a4558;border-radius:4px;padding:0 6px;color:var(--ink);font-family:inherit}
+select{font:inherit;background:#1b2230;color:var(--ink);border:1px solid #3a4558;border-radius:8px;padding:6px 10px}
+#loading{font-size:22px;color:var(--muted)}
+#bigmap{position:fixed;inset:0;background:rgba(5,8,12,.92);display:flex;flex-direction:column}
+#bigmapCanvas{flex:1;width:100%;min-height:0;cursor:crosshair}
+#bigmapBar{display:flex;gap:10px;align-items:center;padding:10px 16px;flex-wrap:wrap}
+#lmList{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 12px;max-height:30vh;overflow:auto}
+#lmList button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:3px 10px;font-size:14px}
+#lmList button:hover{border-color:var(--accent)}
+.result-big{font-size:64px;font-weight:700;color:var(--accent);line-height:1}
+.credit{font-size:12px;color:var(--muted);margin-top:16px}
+
+/* ---------- Touch ---------- */
+#touch{position:fixed;inset:0;pointer-events:none}
+#touch .tb{position:absolute;pointer-events:auto;width:78px;height:78px;border-radius:50%;
+  background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;
+  justify-content:center;font-size:20px;font-weight:700;touch-action:none}
+#touch .tb.on{background:rgba(255,179,0,.45)}
+#tLeft{left:18px;bottom:110px}#tRight{left:110px;bottom:110px}
+#tGas{right:18px;bottom:150px;width:92px!important;height:92px!important}
+#tBrake{right:120px;bottom:120px}#tBoost{right:30px;bottom:258px;width:60px!important;height:60px!important;font-size:14px!important}
+#tPause{right:16px;top:12px;width:48px!important;height:48px!important;font-size:16px!important}
+@media (max-width:700px){
+  #speed{font-size:56px}#minimap{width:130px;height:130px;left:12px;bottom:auto;top:110px}
+  #help{display:none}#timer{font-size:30px}#speedo{bottom:auto;top:12px;right:76px}
+  #rpm{width:110px}#boost{width:80px}#street{font-size:14px;bottom:auto;top:84px}
+  h1{font-size:40px}#center{font-size:80px}#toast{font-size:16px}
+}
+/* kartu lebih tinggi dari layar: tetap bisa digulir dari atas */
+.screen>.card{margin:auto}
+@media (orientation:portrait){.sentuh #arrow{top:112px}}
+/* HP dan tablet: peta, kecepatan, dan tombol tidak saling menumpuk */
+.sentuh #help,.sentuh #gearRow{display:none}
+.sentuh #timer{font-size:28px}
+.sentuh #minimap{width:104px;height:104px;left:calc(14px + env(safe-area-inset-left));top:104px;bottom:auto}
+.sentuh #speedo{top:10px;bottom:auto;right:calc(130px + env(safe-area-inset-right))}
+.sentuh #speed{font-size:44px}.sentuh #speedUnit{font-size:13px}
+.sentuh #boostWrap{margin-top:4px;font-size:12px}.sentuh #boost{width:64px}
+.sentuh #street{font-size:14px;bottom:14px;top:auto;padding:4px 10px}
+.sentuh #tLeft,.sentuh #tRight,.sentuh #tGas,.sentuh #tBrake{bottom:calc(52px + env(safe-area-inset-bottom))}
+.sentuh #tLeft{left:calc(14px + env(safe-area-inset-left))}.sentuh #tRight{left:calc(104px + env(safe-area-inset-left))}
+.sentuh #tGas{right:calc(14px + env(safe-area-inset-right))}.sentuh #tBrake{right:calc(116px + env(safe-area-inset-right))}
+.sentuh #tBoost{right:calc(30px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom))}
+#tReset{right:calc(72px + env(safe-area-inset-right));top:12px;width:48px!important;height:48px!important;font-size:20px!important}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="raceInfo">
+    <div id="timer">00:00.0</div>
+    <div id="pos"></div>
+    <div id="cp"></div>
+  </div>
+  <svg id="arrow" viewBox="0 0 56 56" class="hidden"><g id="arrowG"><path d="M28 4 L46 40 L28 32 L10 40 Z" fill="#ffb300" stroke="#000" stroke-width="2"/></g></svg>
+  <div id="warn" class="hidden"></div>
+  <div id="toast"></div>
+  <div id="center"></div>
+  <canvas id="minimap" width="210" height="210"></canvas>
+  <div id="street">—</div>
+  <div id="speedo">
+    <div id="speed">0</div>
+    <div id="speedUnit">KM/J</div>
+    <div id="gearRow"><div id="rpm"><div id="rpmFill"></div></div><div id="gear">N</div></div>
+    <div id="boostWrap">NITRO <div id="boost"><div id="boostFill"></div></div></div>
+  </div>
+  <div id="help">W/↑ gas · S/↓ rem · A D/← → belok<br>Shift nitro · C kamera · M peta · R reset · H klakson · Esc jeda</div>
+</div>
+
+<div id="touch" class="hidden">
+  <div class="tb" id="tReset" aria-label="Kembali ke jalan">↺</div>
+  <div class="tb" id="tLeft">◀</div><div class="tb" id="tRight">▶</div>
+  <div class="tb" id="tGas">GAS</div><div class="tb" id="tBrake">REM</div>
+  <div class="tb" id="tBoost">NITRO</div><div class="tb" id="tPause">II</div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="card">
+    <h1>NGEBUT <span>MALANG</span></h1>
+    <div class="sub">Balap motor sudut pandang orang pertama di jalan asli Kota Malang</div>
+    <div id="loading">Membangun kota Malang…</div>
+    <div id="menuBody" class="hidden">
+      <h2>Pilih rute balapan</h2>
+      <div class="routes" id="routeList"></div>
+      <h2>Atau</h2>
+      <div class="row">
+        <button class="btn" id="freeBtn">Jalan-jalan bebas</button>
+        <label>Lawan: <select id="rivalSel"><option value="0">Tanpa lawan</option><option value="3" selected>3 lawan</option><option value="5">5 lawan</option></select></label>
+        <label>Lalu lintas: <select id="trafficSel"><option value="0">Sepi</option><option value="50" selected>Normal</option><option value="110">Ramai</option></select></label>
+        <label>Grafis: <select id="gfxSel"><option value="low">Ringan</option><option value="high" selected>Bagus</option></select></label>
+      </div>
+      <h2>Kontrol</h2>
+      <div class="keys">
+        <div><kbd>W</kbd>/<kbd>↑</kbd> gas</div><div><kbd>S</kbd>/<kbd>↓</kbd> rem / mundur</div>
+        <div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> belok</div><div><kbd>Shift</kbd> nitro</div>
+        <div><kbd>C</kbd> ganti kamera</div><div><kbd>M</kbd> peta besar &amp; GPS</div>
+        <div><kbd>R</kbd> kembali ke jalan</div><div><kbd>H</kbd> klakson · <kbd>Esc</kbd> jeda</div>
+      </div>
+      <div class="credit">Data peta © kontributor OpenStreetMap (ODbL). Gedung selain landmark sengaja dibuat polos dan berkabut. Game ini buatan penggemar, tidak terafiliasi dengan tempat atau toko yang namanya muncul di peta.</div>
+      <div class="credit">Dibuat oleh <img src="brand/logo-kecil-gelap.svg" alt="Amajing Labs" style="height:15px;vertical-align:-2px"> · <a href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener" style="color:inherit">Kirim masukan</a> · <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener" style="color:inherit">Traktir kopi</a></div>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="card" style="max-width:420px;text-align:center">
+    <h1 style="font-size:44px">JEDA</h1>
+    <div class="row" style="justify-content:center;flex-direction:column">
+      <button class="btn" id="resumeBtn">Lanjut</button>
+      <button class="btn ghost" id="restartBtn">Ulangi rute</button>
+      <button class="btn ghost" id="mapBtn">Peta &amp; GPS</button>
+      <button class="btn ghost" id="quitBtn">Menu utama</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="screen hidden">
+  <div class="card" style="max-width:520px;text-align:center">
+    <div class="sub" id="resRoute"></div>
+    <div class="result-big" id="resPos"></div>
+    <div style="font-size:32px;font-weight:700" id="resTime"></div>
+    <div class="sub" id="resBest"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="againBtn">Balap lagi</button>
+      <button class="btn ghost" id="menuBtn">Menu utama</button>
+    </div>
+  </div>
+</div>
+
+<div id="bigmap" class="hidden">
+  <div id="bigmapBar"><b style="font-size:20px">Peta Malang</b>
+    <span class="sub" style="margin:0" id="bigmapHint">Klik landmark untuk mengaktifkan GPS (mode bebas)</span>
+    <span style="flex:1"></span>
+    <button class="btn ghost" id="gpsClear">Hapus GPS</button>
+    <button class="btn" id="bigmapClose">Tutup (M)</button></div>
+  <canvas id="bigmapCanvas"></canvas>
+  <div id="lmList"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/mapdata.js"></script>
+<script src="js/landmarks.js"></script>
+<script>if('ontouchstart' in window||navigator.maxTouchPoints>0)document.getElementById('gfxSel').value='low'; /* HP: mulai dari grafis ringan */</script>
+<script src="js/game.js"></script>
+<!-- Amajing Portal: catat waktu main, rekor, koin. Hanya aktif di situs yang punya folder portal. -->
+<script>window.AMJ_GAME='ngebut';if(location.protocol.indexOf('http')===0&&location.pathname.split('/').length>2)(function(d){var s=d.createElement('script');s.async=true;s.src='../5bip-xdq3-ghj1/sdk.js?h='+Math.floor(Date.now()/864e5);d.head.appendChild(s)})(document)</script>
+</body>
+</html>
