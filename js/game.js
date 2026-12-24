@@ -1498,7 +1498,7 @@ function updatePlayer(dt) {
   if (sgn > 0 && P.speed < 0 && !brk) P.speed = 0;
   if (boosting) P.boost = Math.max(0, P.boost - dt * 0.22); else P.boost = Math.min(1, P.boost + dt * 0.07);
   const v = Math.abs(P.speed);
-  const yawRate = P.steer * Math.min(v / 2.6, 9 / Math.max(v, 0.1), 1.6) * (P.speed < 0 ? -1 : 1);
+  const yawRate = P.steer * Math.min(v / 2.6, 11 / Math.max(v, 0.1), 1.6) * (P.speed < 0 ? -1 : 1);
   P.yaw += yawRate * dt;
   P.lean = lerp(P.lean, clamp(Math.atan(v * yawRate / G), -0.75, 0.75), Math.min(1, dt * 6));
   // move with substeps + collisions
@@ -1532,6 +1532,9 @@ function updateCamera(dt) {
     const head = Math.sin(P.lean) * 1.0;
     const bob = Math.sin(P.bobT) * Math.min(0.025, v * 0.0012);
     camera.position.set(P.x + lx * head + fx * 0.1, 1.3 * Math.cos(P.lean) + 0.1 + bob + jy, P.z + lz * head + fz * 0.1);
+    // keep the head out of walls when leaning next to a building
+    const headPos = { x: camera.position.x, z: camera.position.z };
+    if (collide(headPos, 0.3)) camera.position.set(headPos.x, camera.position.y, headPos.z);
     camera.rotation.set(-0.1 + jy * 0.5, P.yaw + jx * 0.3, P.lean * 0.75 + jx * 0.4);
     cockpit.userData.bar.rotation.y = P.steer * clamp(0.45 - v * 0.012, 0.06, 0.45);
   } else {
