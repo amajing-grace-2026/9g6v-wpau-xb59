@@ -122,6 +122,66 @@ select{font:inherit;background:#1b2230;color:var(--ink);border:1px solid #3a4558
 .sentuh #tGas{right:calc(14px + env(safe-area-inset-right))}.sentuh #tBrake{right:calc(116px + env(safe-area-inset-right))}
 .sentuh #tBoost{right:calc(30px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom))}
 #tReset{right:calc(72px + env(safe-area-inset-right));top:12px;width:48px!important;height:48px!important;font-size:20px!important}
+
+/* ---------- Garasi ---------- */
+.koin{display:inline-block;width:.95em;height:.95em;border-radius:50%;vertical-align:-.12em;margin-right:4px;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,#ffc93c 45%,#c98a12);box-shadow:inset 0 0 0 1.5px rgba(120,70,0,.45)}
+.myride{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 6px;
+  padding:12px 16px;border-radius:14px;background:linear-gradient(110deg,rgba(0,229,255,.13),rgba(255,179,0,.08));border:1px solid rgba(0,229,255,.25)}
+.myride small{display:block;color:var(--muted);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.myride b{font-size:26px;margin-right:10px}.myride span{color:var(--muted);font-size:15px}
+#garage{position:fixed;inset:0;pointer-events:none;font-family:'Rajdhani',system-ui,sans-serif}
+#garage>*{pointer-events:auto}
+#gHead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:14px 18px;
+  padding-top:calc(14px + env(safe-area-inset-top));background:linear-gradient(rgba(4,6,10,.75),rgba(4,6,10,0))}
+#gTitle{flex:1;min-width:0}#gTitle b{display:block;font-size:30px;line-height:1;letter-spacing:1px}
+#gTitle small{color:var(--accent2);font-size:15px;letter-spacing:2px;text-transform:uppercase}
+#gSaldoBox{font-size:22px;font-weight:700;background:rgba(0,0,0,.45);border:1px solid rgba(255,201,60,.4);border-radius:99px;padding:4px 14px;white-space:nowrap}
+#gPanel{position:absolute;right:0;top:0;bottom:0;width:400px;display:flex;flex-direction:column;
+  background:rgba(10,14,20,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(255,255,255,.08);
+  padding:84px 16px calc(12px + env(safe-area-inset-bottom))}
+#gHead{right:400px}
+#gTabs{display:flex;gap:6px;background:rgba(255,255,255,.05);border-radius:12px;padding:4px}
+#gTabs button{flex:1;border:0;background:transparent;color:var(--muted);font-size:18px;font-weight:700;padding:8px;border-radius:9px}
+#gTabs button.on{background:var(--accent);color:#111}
+#gBody{flex:1;overflow:auto;padding:6px 2px 10px;min-height:0}
+#gBody h3{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.bikes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.bk{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;text-align:left}
+.bk b{display:block;font-size:19px}.bk small{color:var(--muted);font-size:14px}
+.bk.on{border-color:var(--accent2);background:rgba(0,229,255,.12)}
+.bdesc{color:#c6ced8;font-size:16px;line-height:1.35;margin:14px 2px}
+.stats{display:grid;gap:9px}
+.st{display:grid;grid-template-columns:88px 1fr 70px;align-items:center;gap:10px;font-size:15px}
+.st span{color:var(--muted)}.st b{text-align:right;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:8px;background:rgba(255,255,255,.09);border-radius:4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--accent2),#7cf3ff)}
+.bar em{position:absolute;top:-3px;width:2px;height:14px;background:#fff;opacity:.7;margin-left:-1px}
+.note{color:var(--muted);font-size:13px;margin:10px 2px 0}
+.opts{display:flex;flex-wrap:wrap;gap:7px}
+.opt{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+  border-radius:99px;padding:6px 12px;font-size:15px}
+.opt.on{border-color:var(--accent);background:rgba(255,179,0,.16)}
+.opt .sw{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.5)}
+.opt .price{font-size:13px;color:#ffd77a;font-weight:700}
+#gBuy{border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+#gBuyText{font-size:15px;line-height:1.3;margin-bottom:8px;max-height:3.9em;overflow:hidden}
+#gBuyText small{display:block;color:var(--accent);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.gBuyRow{display:flex;gap:8px}.gBuyRow .btn{flex:1;font-size:18px;padding:9px 12px}
+#gBuyBtn:disabled{opacity:.55;cursor:not-allowed}
+.gNote{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.35}
+#gHint{position:absolute;left:calc((100% - 400px)/2);bottom:22px;transform:translateX(-50%);color:var(--muted);font-size:15px;white-space:nowrap;
+  background:rgba(0,0,0,.35);padding:4px 12px;border-radius:99px;pointer-events:none}
+#gToast{position:absolute;left:calc((100% - 400px)/2);top:96px;transform:translateX(-50%);background:var(--good);color:#fff;font-weight:700;
+  padding:8px 16px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none;font-size:17px}
+#gToast.show{opacity:1}
+@media (max-width:819px),(orientation:portrait){
+  #gHead{right:0;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}#gTitle b{font-size:22px}#gTitle small{font-size:12px;letter-spacing:1px}#gSaldoBox{font-size:17px;padding:3px 10px}#gBack{padding:6px 14px;font-size:20px}
+  #gPanel{left:0;right:0;top:auto;width:auto;height:52vh;border-left:0;border-top:1px solid rgba(255,255,255,.1);
+    border-radius:18px 18px 0 0;padding-top:12px}
+  #gHint{left:50%;bottom:calc(52vh + 10px)}#gToast{left:50%}
+  .gNote{display:none}
+}
 </style>
 </head>
 <body>
@@ -161,6 +221,10 @@ select{font:inherit;background:#1b2230;color:var(--ink);border:1px solid #3a4558
     <div class="sub">Balap motor sudut pandang orang pertama di jalan asli Kota Malang</div>
     <div id="loading">Membangun kota Malang…</div>
     <div id="menuBody" class="hidden">
+      <div class="myride">
+        <div><small>Motormu</small><b id="myBike">Arus S1</b><span id="myBikeKelas"></span></div>
+        <button class="btn" id="garageBtn">Garasi &amp; kustom</button>
+      </div>
       <h2>Pilih rute balapan</h2>
       <div class="routes" id="routeList"></div>
       <h2>Atau</h2>
@@ -208,6 +272,25 @@ select{font:inherit;background:#1b2230;color:var(--ink);border:1px solid #3a4558
   </div>
 </div>
 
+<div id="garage" class="hidden">
+  <div id="gHead">
+    <button class="btn ghost" id="gBack">← Selesai</button>
+    <div id="gTitle"><b id="gName"></b><small id="gKelas"></small></div>
+    <div id="gSaldoBox" title="Koin Amajing Portal"><span id="gSaldo"></span></div>
+  </div>
+  <div id="gPanel">
+    <div id="gTabs" role="tablist"><button data-t="motor">Motor</button><button data-t="warna">Warna</button><button data-t="aksesori">Aksesori</button></div>
+    <div id="gBody"></div>
+    <div id="gBuy" class="hidden">
+      <div id="gBuyText"></div>
+      <div class="gBuyRow"><button class="btn" id="gBuyBtn">Beli</button><button class="btn ghost hidden" id="gGetCoin">Cari koin</button></div>
+    </div>
+    <div class="gNote">Koin dari Amajing Portal: hadiah harian, misi, dan bermain. Coba dulu sesukamu, bayar hanya kalau mau dipakai.</div>
+  </div>
+  <div id="gHint">Geser untuk memutar motor</div>
+  <div id="gToast"></div>
+</div>
+
 <div id="bigmap" class="hidden">
   <div id="bigmapBar"><b style="font-size:20px">Peta Malang</b>
     <span class="sub" style="margin:0" id="bigmapHint">Klik landmark untuk mengaktifkan GPS (mode bebas)</span>
@@ -221,6 +304,7 @@ select{font:inherit;background:#1b2230;color:var(--ink);border:1px solid #3a4558
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/mapdata.js"></script>
 <script src="js/landmarks.js"></script>
+<script src="js/bikes.js"></script>
 <script>if('ontouchstart' in window||navigator.maxTouchPoints>0)document.getElementById('gfxSel').value='low'; /* HP: mulai dari grafis ringan */</script>
 <script src="js/game.js"></script>
 <!-- Amajing Portal: catat waktu main, rekor, koin. Hanya aktif di situs yang punya folder portal. -->
