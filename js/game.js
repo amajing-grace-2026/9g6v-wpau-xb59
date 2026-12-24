@@ -1372,7 +1372,7 @@ document.body.classList.toggle('sentuh', isTouch);
    14. GAME STATE
    ========================================================= */
 let state = 'loading', prevState = null, currentRoute = null, raceTime = 0, countdown = 0, gpsTarget = null;
-let toastTimer = 0, lastLmToast = null, hudTick = 0, streetTick = 0, finishedRace = false;
+let toastTimer = 0, lastLmToast = null, hudTick = 0, streetTick = 0, finishedRace = false, mmFrame = 0;
 const best = id => { try { return parseFloat(localStorage.getItem('ngebut-best-' + id)) || 0; } catch (e) { return 0; } };
 const setBest = (id, t) => { try { localStorage.setItem('ngebut-best-' + id, String(t)); } catch (e) { /* ignore */ } };
 function fmt(t) { const m = Math.floor(t / 60), s = t - m * 60; return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0'); }
@@ -1508,7 +1508,16 @@ function updatePlayer(dt) {
     const h = collide(P, 0.55);
     if (h) {
       const into = -(fx * h.nx + fz * h.nz) * Math.sign(P.speed);
-      if (into > 0) { if (v > 3) crash(v * into); P.speed *= Math.max(0.1, 1 - 0.9 * into); }
+      if (into > 0) {
+        if (v > 3) crash(v * into);
+        if (into < 0.7 && P.speed > 0) {
+          // glancing hit: scrape along the wall instead of stopping dead
+          const tx = -h.nz, tz = h.nx, sgnT = (fx * tx + fz * tz) >= 0 ? 1 : -1;
+          const wallYaw = Math.atan2(-tx * sgnT, -tz * sgnT);
+          P.yaw += angDiff(P.yaw, wallYaw) * 0.5;
+          P.speed *= 1 - 0.45 * into;
+        } else P.speed *= Math.max(0.1, 1 - 0.9 * into);
+      }
     }
   }
   P.x = clamp(P.x, minX + 10, maxX - 10); P.z = clamp(P.z, minZ + 10, maxZ - 10);
@@ -1618,7 +1627,8 @@ function updateHud(dt) {
     if (!near && lastLmToast && Math.hypot(lastLmToast.x - P.x, lastLmToast.z - P.z) > 150) lastLmToast = null;
   }
   if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').classList.remove('show'); }
-  drawMinimap();
+  // on low graphics (phones) redraw the minimap every other frame
+  if (gfx === 'high' || (mmFrame = (mmFrame + 1) % 2) === 0) drawMinimap();
 }
 
 let lastT = performance.now(), tileTick = 0;
