@@ -355,6 +355,49 @@ function buildGround() {
   }
   groundMesh(rl, 0x6e665e, -8.5);
   groundMesh(rr, 0x2b2b2b, -8.4);
+
+  // ---- detail jalan seperti di Malang: garis tepi, trotoar cat hitam-putih, zebra cross ----
+  const quad = (out, ax, az, bx, bz, nx, nz, o0, o1, y) => {
+    out.push(ax + nx * o0, y, az + nz * o0, ax + nx * o1, y, az + nz * o1, bx + nx * o0, y, bz + nz * o0,
+      ax + nx * o1, y, az + nz * o1, bx + nx * o1, y, bz + nz * o1, bx + nx * o0, y, bz + nz * o0);
+  };
+  const epos = [], kpos = [], kuv = [], zpos = [];
+  const junc = n => deg[n] >= 3;
+  for (let s = 0; s < NS; s++) {
+    const t = W[SW[s]][0]; if (t > 3) continue;
+    const a = SA[s], b = SB[s], hw = TYPE_HW[t];
+    const ax0 = NXY[2 * a], az0 = NXY[2 * a + 1], bx0 = NXY[2 * b], bz0 = NXY[2 * b + 1];
+    const L = Math.hypot(bx0 - ax0, bz0 - az0); if (L < 0.5) continue;
+    const ux = (bx0 - ax0) / L, uz = (bz0 - az0) / L, nx = -uz, nz = ux;
+    const ta = junc(a) ? bestHW[a] + 1.6 : 0, tb = junc(b) ? bestHW[b] + 1.6 : 0;
+    if (L - ta - tb < 1) continue;
+    const ax = ax0 + ux * ta, az = az0 + uz * ta, bx = bx0 - ux * tb, bz = bz0 - uz * tb, l2 = L - ta - tb;
+    if (t <= 2) for (const sd of [1, -1]) quad(epos, ax, az, bx, bz, nx, nz, sd * (hw - 0.52), sd * (hw - 0.38), 0);
+    // trotoar dicat hitam-putih (tekstur belang, 1 persegi per sisi)
+    for (const sd of [1, -1]) { quad(kpos, ax, az, bx, bz, nx, nz, sd * hw, sd * (hw + 0.32), 0); const u1 = l2 / 2; kuv.push(0, 0, 0, 1, u1, 0, 0, 1, u1, 1, u1, 0); }
+  }
+  // zebra cross di simpang jalan besar
+  const junctions = [];
+  for (let n = 0; n < NN; n++) {
+    if (!junc(n) || bestType[n] > 2) continue;
+    junctions.push(n);
+    const cx = NXY[2 * n], cz = NXY[2 * n + 1];
+    for (let e = adjStart[n]; e < adjStart[n + 1]; e++) {
+      const t = adjType[e]; if (t > 3) continue;
+      const m = adjTo[e], L = adjLen[e], d0 = bestHW[n] + 1.9;
+      if (L < d0 + 6) continue;
+      const ux = (NXY[2 * m] - cx) / L, uz = (NXY[2 * m + 1] - cz) / L, nx = -uz, nz = ux, hw = TYPE_HW[t];
+      const ax = cx + ux * d0, az = cz + uz * d0, bx = cx + ux * (d0 + 3), bz = cz + uz * (d0 + 3);
+      for (let o = -hw + 0.4; o < hw - 0.4; o += 1.0) quad(zpos, ax, az, bx, bz, nx, nz, o, o + 0.5, 0);
+    }
+  }
+  groundMesh(epos, 0xe8e6dc, -9);
+  groundMesh(zpos, 0xeeece4, -9);
+  const kc = document.createElement('canvas'); kc.width = 8; kc.height = 2; const kx = kc.getContext('2d');
+  kx.fillStyle = '#ecece8'; kx.fillRect(0, 0, 4, 2); kx.fillStyle = '#222326'; kx.fillRect(4, 0, 4, 2);
+  const kt = new THREE.CanvasTexture(kc); kt.wrapS = THREE.RepeatWrapping; kt.magFilter = THREE.NearestFilter; kt.anisotropy = 4;
+  groundMesh(kpos, 0xffffff, -9.5, { uv: kuv, map: kt });
+  return junctions;
 }
 
 /* =========================================================
@@ -667,10 +710,14 @@ const tiles = new Map();
 function tileOf(x, z) {
   const tx = Math.floor((x - minX) / TILE), tz = Math.floor((z - minZ) / TILE), k = tz * 1000 + tx;
   let t = tiles.get(k);
-  if (!t) { t = { cx: minX + (tx + 0.5) * TILE, cz: minZ + (tz + 0.5) * TILE, b: [], r: [], t: [], u: [], meshes: [] }; tiles.set(k, t); }
+  if (!t) { t = { cx: minX + (tx + 0.5) * TILE, cz: minZ + (tz + 0.5) * TILE, b: [], r: [], t: [], u: [], l: [], s: [], meshes: [] }; tiles.set(k, t); }
   return t;
 }
-const BLD_COLORS = ['#cfc9bd', '#d6d0c3', '#c2c6c1', '#c9bfaf', '#bcc0b5', '#d3cbbd', '#c6bcab', '#b4babb', '#cbbdaf', '#d2d4cc', '#c8c2a8'].map(c => new THREE.Color(c));
+// ruko & rumah di Malang: banyak cat krem, putih, dan pastel (hijau mint, kuning, biru muda, salem)
+const BLD_COLORS = ['#cfc9bd', '#d6d0c3', '#c2c6c1', '#c9bfaf', '#d3cbbd', '#c6bcab', '#d2d4cc', '#e9e4d6', '#e8d9a8', '#bcd4c0', '#a9c6d8', '#e7c3a5', '#dcc0c8', '#f0eee6', '#d8c98f'].map(c => new THREE.Color(c));
+// papan nama toko: warna-warna mencolok khas pinggir jalan
+const SIGN_COLORS = ['#c62828', '#1565c0', '#f9a825', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#d81b60', '#fdd835', '#e53935', '#0d47a1', '#ffffff'].map(c => new THREE.Color(c));
+const PLATE_COLORS = ['#ffffff', '#fafafa', '#1f1f1f', '#fff59d'].map(c => new THREE.Color(c));
 const ROOF_COLORS = ['#a8634a', '#9b5a43', '#b26f52', '#8c5a48', '#7d6a5e', '#a0715c'].map(c => new THREE.Color(c));
 const TREE_COLORS = ['#4f7a3a', '#5a8443', '#476f35', '#628a48', '#3f6b33'].map(c => new THREE.Color(c));
 // tabebuya berbunga yang sering ada di pinggir jalan Malang
@@ -682,7 +729,30 @@ function addTree(x, z, s, big) {
   tileOf(x, z).t.push([x, z, s, TREE_COLORS[Math.floor(rnd() * TREE_COLORS.length)], big]);
   addCollider(x, z, 0.35 * s, -1);
 }
-function genCity(treeSpots) {
+function genCity(treeSpots, junctions) {
+  // lampu lalu lintas di simpang jalan besar (tiang dengan lengan di atas jalan)
+  for (const n of junctions || []) {
+    const cx = NXY[2 * n], cz = NXY[2 * n + 1]; let k = 0;
+    for (let e = adjStart[n]; e < adjStart[n + 1] && k < 2; e++) {
+      const t = adjType[e]; if (t > 3 || adjLen[e] < 14) continue;
+      const m = adjTo[e], L = adjLen[e], ux = (NXY[2 * m] - cx) / L, uz = (NXY[2 * m + 1] - cz) / L, hw = TYPE_HW[t];
+      // di sisi kiri jalan yang masuk ke simpang (lalu lintas Indonesia lajur kiri)
+      const nx = uz, nz = -ux, d0 = hw + 5;
+      const x = cx + ux * d0 + nx * (hw + 1.1), z = cz + uz * d0 + nz * (hw + 1.1);
+      tileOf(x, z).l.push([x, z, Math.atan2(nz, -nx), 1]); addCollider(x, z, 0.25, -1); k++;
+    }
+  }
+  // lampu jalan (PJU) di jalan besar
+  for (const w of W) {
+    if (w[0] > 2) continue;
+    const [xs, zs] = wayPts(w), hw = TYPE_HW[w[0]]; let side = 1;
+    walk(xs, zs, 34, 42, (px, pz, tx, tz) => {
+      side = -side;
+      const nx = -tz * side, nz = tx * side, x = px + nx * (hw + 0.9), z = pz + nz * (hw + 0.9);
+      if (nearestRoad(x, z, 30).edge < 0.4) return;
+      tileOf(x, z).l.push([x, z, Math.atan2(nz, -nx), 0]); addCollider(x, z, 0.2, -1);
+    });
+  }
   // roads + rail + river into occupancy
   for (let s = 0; s < NS; s++) {
     const a = SA[s], b = SB[s], t = W[SW[s]][0];
@@ -747,6 +817,11 @@ function genCity(treeSpots) {
             const tl = tileOf(cx, cz);
             const col = BLD_COLORS[Math.floor(rnd() * BLD_COLORS.length)];
             tl.b.push([cx, cz, bw, h, bd, yaw, col]);
+            if (row === 0 && t <= 5 && h >= 4.4 && rnd() < 0.6) {
+              const fx = p[0] + nx * (off - 0.1), fz = p[1] + nz * (off - 0.1), sw = bw * (0.55 + rnd() * 0.35), sh = 0.8 + rnd() * 0.5, sy = 3.0 + rnd() * 0.5;
+              tl.s.push([fx, fz, sw, sh, 0.16, yaw, SIGN_COLORS[Math.floor(rnd() * SIGN_COLORS.length)], sy]);
+              tl.s.push([fx, fz, sw * (0.4 + rnd() * 0.3), sh * 0.32, 0.2, yaw, PLATE_COLORS[Math.floor(rnd() * PLATE_COLORS.length)], sy + sh * (0.2 + rnd() * 0.3)]);
+            }
             if (h < 9 && rnd() < 0.85) tl.r.push([cx, cz, bw + 0.8, 1.6 + rnd() * 1.2, bd + 0.8, yaw, ROOF_COLORS[Math.floor(rnd() * ROOF_COLORS.length)], h]);
             else {
               // atap datar: tangki air, unit AC, dan kadang lantai atas yang lebih kecil
@@ -857,6 +932,21 @@ function buildTiles() {
   const crownMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   const trunkGeo = new THREE.CylinderGeometry(0.13, 0.24, 3, 7); trunkGeo.translate(0, 1.5, 0);
   const crownGeos = [crownGeometry(0), crownGeometry(1)];
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  const sMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const POLE = [0.52, 0.55, 0.58], DARK = [0.13, 0.14, 0.15];
+  const poleGeos = [
+    mergeParts([{ geo: new THREE.CylinderGeometry(0.06, 0.09, 7.2, 7), color: POLE, mat: MX(0, 3.6, 0) }, rodPart([0, 6.9, 0], [1.7, 7.15, 0], 0.04, POLE),
+      { geo: new THREE.BoxGeometry(0.62, 0.12, 0.24), color: POLE, mat: MX(1.8, 7.12, 0) }, { geo: new THREE.BoxGeometry(0.5, 0.03, 0.18), color: [1, 0.96, 0.82], mat: MX(1.8, 7.05, 0) }]),
+    mergeParts([{ geo: new THREE.CylinderGeometry(0.09, 0.12, 5.6, 8), color: DARK, mat: MX(0, 2.8, 0) }, rodPart([0, 5.4, 0], [3.6, 5.4, 0], 0.06, DARK),
+      { geo: new THREE.BoxGeometry(0.34, 1.0, 0.3), color: DARK, mat: MX(3.3, 4.85, 0) },
+      { geo: new THREE.SphereGeometry(0.11, 8, 6), color: [1, 0.12, 0.1], mat: MX(3.3, 5.17, 0, 0, 0, 0, 1, 1, 1.75) },
+      { geo: new THREE.SphereGeometry(0.11, 8, 6), color: [0.45, 0.33, 0.05], mat: MX(3.3, 4.85, 0, 0, 0, 0, 1, 1, 1.75) },
+      { geo: new THREE.SphereGeometry(0.11, 8, 6), color: [0.05, 0.3, 0.12], mat: MX(3.3, 4.53, 0, 0, 0, 0, 1, 1, 1.75) },
+      { geo: new THREE.BoxGeometry(0.3, 0.7, 0.26), color: DARK, mat: MX(0.12, 2.6, 0) },
+      { geo: new THREE.SphereGeometry(0.08, 8, 6), color: [1, 0.12, 0.1], mat: MX(0.12, 2.8, 0, 0, 0, 0, 1, 1, 1.9) },
+      { geo: new THREE.SphereGeometry(0.08, 8, 6), color: [0.05, 0.3, 0.12], mat: MX(0.12, 2.42, 0, 0, 0, 0, 1, 1, 1.9) }])
+  ];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   for (const t of tiles.values()) {
     if (t.b.length) {
@@ -867,6 +957,17 @@ function buildTiles() {
     if (t.u && t.u.length) {
       const im = new THREE.InstancedMesh(boxGeo, uMat, t.u.length);
       t.u.forEach((b, i) => { q.setFromAxisAngle(up, b[5]); m.compose(p.set(b[0], b[7], b[1]), q, sc.set(b[2], b[3], b[4])); im.setMatrixAt(i, m); im.setColorAt(i, b[6]); });
+      t.meshes.push(im);
+    }
+    for (const kind of [0, 1]) {
+      const L = t.l.filter(x => x[3] === kind); if (!L.length) continue;
+      const im = new THREE.InstancedMesh(poleGeos[kind], poleMat, L.length);
+      L.forEach((b, i) => { q.setFromAxisAngle(up, b[2]); m.compose(p.set(b[0], 0, b[1]), q, sc.set(1, 1, 1)); im.setMatrixAt(i, m); });
+      t.meshes.push(im);
+    }
+    if (t.s.length) {
+      const im = new THREE.InstancedMesh(boxGeo, sMat, t.s.length);
+      t.s.forEach((b, i) => { q.setFromAxisAngle(up, b[5]); m.compose(p.set(b[0], b[7], b[1]), q, sc.set(b[2], b[3], b[4])); im.setMatrixAt(i, m); im.setColorAt(i, b[6]); });
       t.meshes.push(im);
     }
     if (t.r.length) {
@@ -891,7 +992,7 @@ function buildTiles() {
     }
     for (const mesh of t.meshes) { mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh); }
     t.radius = TILE * 0.75 + 20;
-    t.b = t.r = t.t = t.u = null;
+    t.b = t.r = t.t = t.u = t.l = t.s = null;
   }
 }
 const frustum = new THREE.Frustum(), projM = new THREE.Matrix4(), tmpSphere = new THREE.Sphere();
@@ -941,7 +1042,7 @@ function loadGarasi() {
   let s = null; try { s = JSON.parse(localStorage.getItem(GARASI_KEY)); } catch (e) { s = null; }
   if (!s || typeof s !== 'object') s = {};
   s.owned = Array.isArray(s.owned) ? s.owned : []; s.looks = s.looks && typeof s.looks === 'object' ? s.looks : {};
-  if (!NB.BIKES.some(b => b.id === s.bike)) s.bike = 'arus';
+  if (!NB.BIKES.some(b => b.id === s.bike)) s.bike = 'gesit';
   return s;
 }
 const GAR = loadGarasi();
@@ -949,7 +1050,9 @@ function saveGarasi() { try { localStorage.setItem(GARASI_KEY, JSON.stringify(GA
 const bikeOf = id => NB.BIKES.find(b => b.id === id) || NB.BIKES[0];
 function owns(slot, id) {
   if (slot === 'bike') return !bikeOf(id).harga || GAR.owned.includes('bike:' + id);
-  return !NB.opt(slot, id).harga || GAR.owned.includes(slot + ':' + id);
+  if (!NB.opt(slot, id).harga || GAR.owned.includes(slot + ':' + id)) return true;
+  // warna & aksesori bawaan motor yang sudah dimiliki ikut jadi milikmu
+  return NB.BIKES.some(b => (b.look || {})[slot] === id && owns('bike', b.id));
 }
 // tampilan tersimpan, tapi hanya bagian yang sudah dimiliki
 function savedLook(id) {
@@ -1225,7 +1328,12 @@ function rebuildPlayer(force) {
   const e = cockpit.userData.eye; cockpit.position.set(-e.x, -e.y, -e.z); cockpitHolder.add(cockpit); placeCockpit();
 }
 let camMode = 0;
-const RIVAL_BIKES = ['arus', 'bayu', 'garuda', 'kilat', 'nebula'];
+// lawan memakai motor yang kelasnya mirip dengan motor pemain (jalanan lawan jalanan, konsep lawan konsep)
+function rivalBikeFor(k) {
+  const me = bikeOf(GAR.bike);
+  const pool = NB.BIKES.filter(b => !!b.real === !!me.real && Math.abs(b.phys.vmax - me.phys.vmax) < 5.5);
+  return (pool.length ? pool : [me])[(k + 1) % (pool.length || 1)].id;
+}
 const RIVAL_ACC = ['#00e5ff', '#ffb300', '#ff1744', '#00e676', '#b388ff', '#ff4fd8'];
 function spinBike(obj, v, dt, steer) {
   const u = obj.userData; if (!u.spins) return;
@@ -1241,7 +1349,8 @@ function spawnRivals(count, startS) {
   for (let k = 0; k < count; k++) {
     const [name, color, skill] = RIVAL_DEFS[k];
     const hex = '#' + color.toString(16).padStart(6, '0');
-    const obj = NB.build(RIVAL_BIKES[(k + 1) % RIVAL_BIKES.length], NB.lookFor(RIVAL_BIKES[(k + 1) % RIVAL_BIKES.length], { paint: hex, accent: RIVAL_ACC[k % RIVAL_ACC.length], helm: 'hitam', finish: k % 2 ? 'metalik' : 'kilap' }), { lite: true });
+    const rb = rivalBikeFor(k);
+    const obj = NB.build(rb, NB.lookFor(rb, { paint: hex, accent: RIVAL_ACC[k % RIVAL_ACC.length], helm: 'hitam', finish: k % 2 ? 'metalik' : 'kilap' }), { lite: true });
     const tag = labelSprite(name, '#' + color.toString(16).padStart(6, '0')); tag.scale.set(6, 1.2, 1); tag.position.y = 2.4; obj.add(tag);
     scene.add(obj);
     // starting grid: rivals line up ahead of the player, two abreast
@@ -1263,7 +1372,7 @@ function updateRivals(dt) {
   for (const r of rivals) {
     if (r.finished && r.s >= route.total) { r.v = Math.max(0, r.v - 8 * dt); }
     const look = pathAt(r.s + 6 + r.v * 0.5);
-    let target = Math.min(route.vlim[look[4]], lerp(VMAX, PH.vmax, 0.6) * r.skill);
+    let target = Math.min(route.vlim[look[4]], PH.vmax * (r.skill + 0.04));
     const gap = r.s - pS;
     if (gap > 120) target *= 0.85; else if (gap < -120) target *= 1.1;
     if (state !== 'race') target = 0;
@@ -1590,7 +1699,7 @@ function fmt(t) { const m = Math.floor(t / 60), s = t - m * 60; return String(m)
 function toast(msg, ms) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); toastTimer = (ms || 2500) / 1000; }
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 
-function placePlayerAt(x, z, yaw) { P.x = x; P.z = z; P.yaw = yaw; P.speed = 0; P.steer = 0; P.lean = 0; P.boost = 1; P.shake = 0; }
+function placePlayerAt(x, z, yaw) { P.x = x; P.z = z; P.yaw = yaw; P.speed = 0; P.steer = 0; P.yawRate = 0; P.lean = 0; P.boost = 1; P.shake = 0; }
 function startRace(rt) {
   currentRoute = rt; gpsTarget = null;
   const pts = rt.stops.map(id => LMS.find(l => l.id === id));
@@ -1694,16 +1803,18 @@ function updatePlayer(dt) {
   const canMove = state === 'race' || state === 'free';
   const thr = canMove && input.up ? 1 : 0, brk = canMove && input.down ? 1 : 0;
   const st = canMove ? (input.left ? 1 : 0) - (input.right ? 1 : 0) : 0;
-  P.steer += clamp(st - P.steer, -dt * (st === 0 ? 6 : 4), dt * (st === 0 ? 6 : 4));
+  const v0 = Math.abs(P.speed), sRate = st === 0 ? 7 : lerp(5.5, 2.6, clamp(v0 / 35, 0, 1));
+  P.steer += clamp(st - P.steer, -dt * sRate, dt * sRate);
   const r = nearestRoad(P.x, P.z, 40);
   P.offroad = r.edge > 2.2;
+  const roadTx = r.tx, roadTz = r.tz, onRoad = r.edge < 0.5;
   const boosting = input.boost && thr && P.boost > 0.02 && !P.offroad;
-  const vmax = P.offroad ? 13 : boosting ? PH.vboost : PH.vmax;
+  const vmax = P.offroad ? (PH.offVmax || 13) : boosting ? PH.vboost : PH.vmax;
   let a = 0;
   if (thr) a += P.speed < 0 ? 14 : (boosting ? PH.accB : PH.acc) * Math.pow(Math.max(0, 1 - P.speed / vmax), 0.55);
   if (brk) a -= P.speed > 0.5 ? PH.brake : 5;
   const sgn = Math.sign(P.speed);
-  a -= sgn * (0.3 + 0.0008 * P.speed * P.speed + (P.offroad ? 3 : 0) + (!thr && !brk ? 1.1 : 0));
+  a -= sgn * (0.3 + 0.0008 * P.speed * P.speed + (P.offroad ? (PH.offDrag != null ? PH.offDrag : 3) : 0) + (!thr && !brk ? 1.1 : 0));
   if (P.speed > vmax) a -= 4;
   P.speed += a * dt;
   if (brk && P.speed < -6) P.speed = -6;
@@ -1711,8 +1822,16 @@ function updatePlayer(dt) {
   if (sgn > 0 && P.speed < 0 && !brk) P.speed = 0;
   if (boosting) P.boost = Math.max(0, P.boost - dt * PH.drain); else P.boost = Math.min(1, P.boost + dt * PH.regen);
   const v = Math.abs(P.speed);
-  const yawRate = P.steer * Math.min(v / 2.6, PH.yawK / Math.max(v, 0.1), 1.6 * PH.yawK / 11) * (P.speed < 0 ? -1 : 1);
+  const yawTarget = P.steer * Math.min(v / 2.6, PH.yawK / Math.max(v, 0.1), 1.6 * PH.yawK / 11) * (P.speed < 0 ? -1 : 1);
+  P.yawRate = lerp(P.yawRate || 0, yawTarget, Math.min(1, dt * 12));
+  const yawRate = P.yawRate;
   P.yaw += yawRate * dt;
+  // bantuan lurus: kalau tidak menyetir dan arah motor hampir searah jalan, pelan-pelan diluruskan
+  if (st === 0 && onRoad && P.speed > 6 && P.assist !== false) {
+    let ry = Math.atan2(-roadTx, -roadTz), d = angDiff(P.yaw, ry);
+    if (Math.abs(d) > Math.PI / 2) d = angDiff(P.yaw, ry + Math.PI);
+    if (Math.abs(d) < 0.22) P.yaw += d * Math.min(1, dt * 1.4);
+  }
   P.lean = lerp(P.lean, clamp(Math.atan(v * yawRate / G), -0.75, 0.75), Math.min(1, dt * 6));
   // move with substeps + collisions
   const steps = v > 20 ? 3 : 1, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
@@ -1748,7 +1867,7 @@ function updatePlayer(dt) {
 }
 function updateCamera(dt) {
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), lx = -Math.cos(P.yaw), lz = Math.sin(P.yaw);
-  const sh = P.shake, jx = (Math.random() - 0.5) * sh * 0.08, jy = (Math.random() - 0.5) * sh * 0.08;
+  const sh = P.shake, nt = P.bobT * 3.1, jx = (Math.sin(nt * 1.7) + Math.sin(nt * 2.9 + 1.3)) * sh * 0.025, jy = (Math.sin(nt * 2.3 + 0.7) + Math.sin(nt * 3.7)) * sh * 0.025;
   const v = Math.abs(P.speed);
   const e = cockpit.userData.eye;
   spinBike(cockpit, P.speed, dt, P.steer * clamp(0.45 - v * 0.012, 0.06, 0.45));
@@ -1888,7 +2007,7 @@ function step(dt, now, noRender) {
 /* =========================================================
    15b. GARASI (pilih motor, cat, aksesori; beli pakai koin portal)
    ========================================================= */
-const GG = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, 1, 0.1, 200), turn: new THREE.Group(), bike: null, id: 'arus', look: null, rot: 0.75, spinV: 0.18, drag: null, tab: 'motor' };
+const GG = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, 1, 0.1, 200), turn: new THREE.Group(), bike: null, id: 'gesit', look: null, rot: 0.75, spinV: 0.18, drag: null, tab: 'motor' };
 (function setupGarage() {
   const s = GG.scene;
   const c = document.createElement('canvas'); c.width = 16; c.height = 256; const x = c.getContext('2d');
@@ -1932,7 +2051,8 @@ function previewGarage() {
 function unowned() {
   const list = [];
   if (!owns('bike', GG.id)) { const b = bikeOf(GG.id); list.push({ key: 'bike:' + b.id, nama: b.nama, harga: b.harga }); }
-  for (const slot in NB.OPT) { const o = NB.opt(slot, GG.look[slot]); if (!owns(slot, o.id)) list.push({ key: slot + ':' + o.id, nama: ['wing', 'fin', 'glow'].includes(slot) ? o.nama : NB.SLOT_NAMES[slot] + ' ' + o.nama, harga: o.harga }); }
+  const bawaan = bikeOf(GG.id).look || {};
+  for (const slot in NB.OPT) { const o = NB.opt(slot, GG.look[slot]); if (!owns(slot, o.id) && bawaan[slot] !== o.id) list.push({ key: slot + ':' + o.id, nama: ['wing', 'fin', 'glow'].includes(slot) ? o.nama : NB.SLOT_NAMES[slot] + ' ' + o.nama, harga: o.harga }); }
   return list;
 }
 const coinHtml = n => '<i class="koin"></i>' + Number(n).toLocaleString('id-ID');
@@ -1949,7 +2069,9 @@ function renderGarage() {
   document.querySelectorAll('#gTabs button').forEach(t => t.classList.toggle('on', t.dataset.t === GG.tab));
   let h = '';
   if (GG.tab === 'motor') {
-    h += '<div class="bikes">' + NB.BIKES.map(x => `<button class="bk${x.id === GG.id ? ' on' : ''}" data-bike="${x.id}"><b>${x.nama}</b><small>${x.id === GAR.bike ? 'Dipakai' : owns('bike', x.id) ? 'Milikmu' : coinHtml(x.harga)}</small></button>`).join('') + '</div>';
+    const bkBtn = x => `<button class="bk${x.id === GG.id ? ' on' : ''}" data-bike="${x.id}"><b>${x.nama}</b><small>${x.id === GAR.bike ? 'Dipakai' : owns('bike', x.id) ? 'Milikmu' : coinHtml(x.harga)}</small></button>`;
+    h += '<h3>Motor jalanan</h3><div class="bikes">' + NB.BIKES.filter(x => x.real).map(bkBtn).join('') + '</div>';
+    h += '<h3>Motor konsep</h3><div class="bikes">' + NB.BIKES.filter(x => !x.real).map(bkBtn).join('') + '</div>';
     h += `<p class="bdesc">${b.desc}</p><div class="stats">` + NB.stats(b).map(([n, v, t]) => {
       const cur = NB.stats(bikeOf(GAR.bike)).find(s => s[0] === n)[1];
       return `<div class="st"><span>${n}</span><div class="bar"><i style="width:${(v * 100).toFixed(0)}%"></i><em style="left:${(cur * 100).toFixed(0)}%"></em></div><b>${t}</b></div>`;
@@ -2063,11 +2185,11 @@ async function boot() {
   const L = $('loading');
   applyGfx();
   L.textContent = 'Menggambar jalan-jalan Malang…'; await nextFrame();
-  buildGround();
+  const junctions = buildGround();
   L.textContent = 'Menempatkan landmark…'; await nextFrame();
   const treeSpots = placeLandmarks();
   L.textContent = 'Membangun gedung & pepohonan…'; await nextFrame();
-  genCity(treeSpots);
+  genCity(treeSpots, junctions);
   buildTiles();
   L.textContent = 'Menyiapkan peta & lalu lintas…'; await nextFrame();
   buildMapCanvas();
@@ -2087,7 +2209,7 @@ async function boot() {
   window.__ngebut = {
     P, routes: ROUTES, buildingCount: () => buildingCount, startRace, startFree, input,
     tick(seconds) { const n = Math.round(seconds * 60); for (let i = 0; i < n; i++) step(1 / 60, performance.now(), i < n - 1); return { state, raceTime, cpIndex, pIdx, rivals: rivals.map(r => r.s | 0) }; },
-    route: () => route, traffic: () => traffic, garage: { open: openGarage, close: closeGarage, GG, GAR, KOIN, render: renderGarage },
+    route: () => route, traffic: () => traffic, info3d: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ground: scene.children.filter(o => o.isMesh && !o.isInstancedMesh && o.geometry.attributes.position).map(o => o.geometry.attributes.position.count / 3).sort((a, b) => b - a).slice(0, 8) }), garage: { open: openGarage, close: closeGarage, GG, GAR, KOIN, render: renderGarage },
     info: () => ({ state, cpIndex, cps: route && route.cps.length, pIdx, total: route && route.total, x: P.x, z: P.z, speed: P.speed })
   };
 }

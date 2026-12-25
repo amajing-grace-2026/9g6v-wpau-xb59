@@ -6,20 +6,46 @@ const T = THREE;
 
 /* ---------------- katalog motor ----------------
    phys: vmax/vboost m/s, acc/accB m/s², yawK = batas belok di kecepatan tinggi, brake m/s², drain/regen nitro per detik */
+// Motor jalanan bergaya Indonesia (bentuk mengikuti tipe yang umum di jalan; nama dan logo dibuat sendiri, bukan merek asli)
 const BIKES = [
-  { id: 'arus', nama: 'Arus S1', kelas: 'Streetfighter', harga: 0,
+  { id: 'gesit', nama: 'Gesit 110', kelas: 'Matic harian', harga: 0, real: true,
+    desc: 'Skutik ringan sejuta umat. Paling lincah selap-selip di jalan sempit Malang, tapi tenaganya pas-pasan.',
+    phys: { vmax: 27.8, vboost: 34.7, acc: 7.6, accB: 10.5, yawK: 14.6, brake: 14, drain: 0.26, regen: 0.08 },
+    look: { paint: 'putih', accent: 'es', rim: 'hitam', helm: 'hitam', stripe: 'satu' } },
+  { id: 'jaya', nama: 'Jaya 125', kelas: 'Bebek', harga: 120, real: true,
+    desc: 'Motor bebek awet andalan tukang ojek. Tarikan lebih enteng dari matic dan nyaman diajak jauh.',
+    phys: { vmax: 30.6, vboost: 37.5, acc: 7.9, accB: 11, yawK: 13.6, brake: 14.5, drain: 0.24, regen: 0.08 },
+    look: { paint: 'biru', accent: 'es', rim: 'hitam', helm: 'putih', stripe: 'ganda' } },
+  { id: 'maxi', nama: 'Maxi 155', kelas: 'Skutik bongsor', harga: 300, real: true,
+    desc: 'Skutik besar dengan rem ABS dan kaca depan. Stabil dan pakem, enak untuk jalan raya.',
+    phys: { vmax: 33.3, vboost: 40.3, acc: 8.3, accB: 11.5, yawK: 12.2, brake: 16.8, drain: 0.22, regen: 0.075 },
+    look: { paint: 'abu', finish: 'doff', accent: 'es', rim: 'hitam', helm: 'hitam' } },
+  { id: 'rajawali', nama: 'Rajawali 150', kelas: 'Sport naked', harga: 250, real: true,
+    desc: 'Motor sport telanjang kesayangan anak muda. Tegak, bertenaga, dan gampang dikendalikan.',
+    phys: { vmax: 36.1, vboost: 44.4, acc: 8.9, accB: 12.5, yawK: 12.4, brake: 16.5, drain: 0.22, regen: 0.075 },
+    look: { paint: 'merah', accent: 'es', rim: 'hitam', helm: 'hitam', stripe: 'satu' } },
+  { id: 'bromo', nama: 'Bromo 150', kelas: 'Trail', harga: 350, real: true,
+    desc: 'Trail tinggi berroda jari-jari. Tidak melambat banyak saat keluar aspal, cocok potong jalur.',
+    phys: { vmax: 31.9, vboost: 39, acc: 9.4, accB: 12.5, yawK: 14, brake: 15.5, drain: 0.22, regen: 0.08, offVmax: 24, offDrag: 1 },
+    look: { paint: 'zamrud', accent: 'es', rim: 'hitam', helm: 'putih', stripe: 'ganda' } },
+  { id: 'sprint', nama: 'Sprint 250R', kelas: 'Sport fairing', harga: 450, real: true,
+    desc: 'Motor sport berfairing penuh dengan lampu ganda. Kencang di jalan lurus, posisi menunduk.',
+    phys: { vmax: 40.3, vboost: 48.6, acc: 9.3, accB: 13, yawK: 11.2, brake: 17.5, drain: 0.22, regen: 0.07 },
+    look: { paint: 'biru', accent: 'es', rim: 'hitam', helm: 'putih', stripe: 'ganda' } },
+  // motor konsep futuristik
+  { id: 'arus', nama: 'Arus S1', kelas: 'Konsep streetfighter', harga: 0,
     desc: 'Motor pertamamu. Seimbang di semua hal, gampang dikendalikan di jalan kota.',
     phys: { vmax: 38.9, vboost: 48, acc: 8.5, accB: 13, yawK: 11, brake: 17, drain: 0.22, regen: 0.07 },
     look: { paint: 'merah', accent: 'cyan', rim: 'hitam', helm: 'putih' } },
-  { id: 'bayu', nama: 'Bayu X', kelas: 'Supermoto ringan', harga: 250,
+  { id: 'bayu', nama: 'Bayu X', kelas: 'Konsep supermoto', harga: 250,
     desc: 'Paling lincah dan paling pakem remnya. Juara di gang sempit dan tikungan rapat.',
     phys: { vmax: 36.1, vboost: 44.4, acc: 10.2, accB: 14, yawK: 13.8, brake: 19.5, drain: 0.24, regen: 0.085 },
     look: { paint: 'putih', accent: 'amber', rim: 'hitam', helm: 'hitam' } },
-  { id: 'garuda', nama: 'Garuda V', kelas: 'Power cruiser', harga: 400,
+  { id: 'garuda', nama: 'Garuda V', kelas: 'Konsep power cruiser', harga: 400,
     desc: 'Tarikan paling buas dan tangki nitro paling besar. Berat, jadi belok perlu ancang-ancang.',
     phys: { vmax: 41.1, vboost: 52.8, acc: 11.2, accB: 16, yawK: 9.4, brake: 15, drain: 0.15, regen: 0.065 },
     look: { paint: 'hitam', accent: 'amber', rim: 'perak', helm: 'hitam' } },
-  { id: 'kilat', nama: 'Kilat RR', kelas: 'Hypersport', harga: 550,
+  { id: 'kilat', nama: 'Kilat RR', kelas: 'Konsep hypersport', harga: 550,
     desc: 'Fairing penuh untuk kecepatan puncak tertinggi. Raja jalan lurus seperti Soekarno-Hatta.',
     phys: { vmax: 45.8, vboost: 55.6, acc: 9.1, accB: 14, yawK: 9.9, brake: 16.5, drain: 0.22, regen: 0.07 },
     look: { paint: 'abu', accent: 'cyan', rim: 'hitam', helm: 'putih' } },
@@ -32,10 +58,10 @@ const BIKES = [
 function stats(b) {
   const p = b.phys, n = (v, a, z) => Math.max(0.06, Math.min(1, (v - a) / (z - a)));
   return [
-    ['Kecepatan', n(p.vmax, 33, 47), Math.round(p.vmax * 3.6) + ' km/j'],
-    ['Akselerasi', n(p.acc, 7.5, 11.5), p.acc.toFixed(1)],
-    ['Handling', n(p.yawK, 8.5, 14.2), p.yawK.toFixed(1)],
-    ['Rem', n(p.brake, 14, 20), p.brake.toFixed(1)],
+    ['Kecepatan', n(p.vmax, 26, 47), Math.round(p.vmax * 3.6) + ' km/j'],
+    ['Akselerasi', n(p.acc, 7, 11.5), p.acc.toFixed(1)],
+    ['Handling', n(p.yawK, 8.5, 15), p.yawK.toFixed(1)],
+    ['Rem', n(p.brake, 13, 20), p.brake.toFixed(1)],
     ['Nitro', n(p.regen / p.drain + p.vboost / 120, 0.6, 1.0), Math.round(p.vboost * 3.6) + ' km/j']
   ];
 }
@@ -166,7 +192,15 @@ function makeMats(look, o) {
     glass: std({ color: look.glass === 'pelangi' ? new T.Color(accHex).lerp(new T.Color(0x8a5cff), 0.4) : look.glass === 'bening' ? 0xd6ecff : 0x15202c,
       metalness: look.glass === 'pelangi' ? 0.6 : 0.1, roughness: 0.04, transparent: true, opacity: look.glass === 'bening' ? 0.22 : look.glass === 'pelangi' ? 0.5 : 0.6, side: T.DoubleSide, depthWrite: false }),
     exhaust: std({ color: look.exhaust === 'ti' ? 0x5d72c9 : look.exhaust === 'quad' ? 0x1d1f23 : 0x2b2e33, metalness: 1, roughness: look.exhaust === 'ti' ? 0.22 : 0.4 }),
-    mirror: std({ color: 0xffffff, metalness: 1, roughness: 0.02 })
+    mirror: std({ color: 0xffffff, metalness: 1, roughness: 0.02 }),
+    // bagian motor jalanan biasa
+    trim: std({ color: 0x1c1e21, metalness: 0.05, roughness: 0.62 }),
+    amber: new T.MeshBasicMaterial({ color: 0xe8930c }),
+    caliper: std({ color: 0xa3141c, metalness: 0.4, roughness: 0.4 }),
+    jacket: std({ color: 0x2d3846, metalness: 0.05, roughness: 0.85 }),
+    jeans: std({ color: 0x27354d, metalness: 0, roughness: 0.9 }),
+    skin: std({ color: 0x9a6b4f, metalness: 0, roughness: 0.8 }),
+    lens: std({ color: 0xdfe8f0, metalness: 0.3, roughness: 0.1, emissive: 0x9fb4c8, emissiveIntensity: 0.6 })
   };
   return M;
 }
@@ -240,7 +274,104 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 /* ---------------- spesifikasi bentuk tiap motor ---------------- */
 // irisan dari tinggi atas & bawah: sc(z, atas, bawah, lebar, p, x)
 function sc(z, top, bot, w, p, x) { return { z, y: (top + bot) / 2, t: (top - bot) / 2, b: (top - bot) / 2, w, p: p || 3, x: x || 0 }; }
+// lampu: { p: titik, s: jari-jari xyz, m: materi, st: ikut setang, mir: kiri-kanan }
+const L_ = (x, y, z, rx, ry, rz, m, st, mir) => ({ p: [x, y, z], s: [rx, ry, rz], m, st: !!st, mir: !!mir });
 const GEO = {
+  // ---- motor jalanan bergaya Indonesia ----
+  gesit: { // matic harian
+    real: true, R: 0.27, zF: -0.62, zR: 0.62, tF: 0.09, tR: 0.11, head: [0.80, -0.48], bar: [0.99, -0.40, 0.33], seat: [0.765, 0.18, 0.62], peg: [0.31, -0.16], tuck: 0,
+    noSwing: true, alloy: 5,
+    shells: [
+      { mat: 'paint', main: true, secs: [sc(-0.67, 0.80, 0.54, 0.12), sc(-0.59, 0.95, 0.42, 0.34, 3.4), sc(-0.47, 0.93, 0.33, 0.38, 3.6), sc(-0.37, 0.52, 0.27, 0.32, 3.6), sc(-0.12, 0.34, 0.26, 0.30, 3.6), sc(0.04, 0.40, 0.27, 0.29, 3.6), sc(0.18, 0.66, 0.36, 0.30, 3.4), sc(0.45, 0.73, 0.44, 0.30, 3.4), sc(0.70, 0.745, 0.58, 0.22, 3.2), sc(0.83, 0.73, 0.645, 0.07)] },
+      { mat: 'trim', secs: [sc(-0.34, 0.352, 0.33, 0.04), sc(-0.31, 0.355, 0.33, 0.27, 4), sc(0.0, 0.358, 0.33, 0.27, 4), sc(0.03, 0.355, 0.33, 0.04)] },
+      { mat: 'engine', secs: [sc(0.0, 0.42, 0.36, 0.02, 3, -0.13), sc(0.06, 0.46, 0.23, 0.10, 3, -0.13), sc(0.50, 0.42, 0.19, 0.10, 3, -0.13), sc(0.66, 0.37, 0.21, 0.08, 3, -0.13), sc(0.72, 0.33, 0.25, 0.02, 3, -0.13)] },
+      { mat: 'paint', steer: true, secs: [sc(-0.86, 0.48, 0.46, 0.04), sc(-0.80, 0.56, 0.52, 0.13), sc(-0.62, 0.60, 0.565, 0.14), sc(-0.48, 0.545, 0.515, 0.11), sc(-0.44, 0.51, 0.49, 0.03)] },
+      { mat: 'paint', steer: true, id: 'mask', secs: [sc(-0.565, 0.96, 0.90, 0.08), sc(-0.525, 1.02, 0.865, 0.30, 3.4), sc(-0.40, 1.025, 0.90, 0.36, 3.4), sc(-0.32, 0.99, 0.92, 0.18)] }
+    ],
+    lamps: [L_(0, 0.955, -0.545, 0.11, 0.035, 0.02, 'lens', true), L_(0, 0.92, -0.55, 0.06, 0.008, 0.008, 'glow', true), L_(0.16, 0.95, -0.50, 0.03, 0.016, 0.02, 'amber', true, true),
+      L_(0, 0.70, 0.80, 0.065, 0.026, 0.02, 'tail'), L_(0.1, 0.69, 0.78, 0.022, 0.014, 0.014, 'amber', false, true)],
+    rails: [[V(0.13, 0.78, 0.42), V(0.12, 0.80, 0.74), 0.012, 'metal', true], [V(-0.15, 0.42, 0.62), V(-0.15, 0.68, 0.46), 0.022, 'engine']],
+    leds: [], heads: [], tails: [], stripe: { s: 0, z: [0.20, 0.76] }, carbon: [],
+    exhaust: [V(0.13, 0.30, 0.20), V(0.17, 0.40, 0.66)], wing: [0.30, 0.66, 0.15], fin: [0.68, 0.75], dash: [1.035, -0.42, 0.9, 0.14], mirrors: 'bar'
+  },
+  jaya: { // bebek
+    real: true, R: 0.29, zF: -0.64, zR: 0.60, tF: 0.08, tR: 0.10, head: [0.86, -0.47], bar: [0.99, -0.40, 0.33], seat: [0.805, 0.16, 0.62], peg: [0.30, -0.02], tuck: 0.05,
+    alloy: 5,
+    shells: [
+      { mat: 'paint', main: true, secs: [sc(-0.62, 0.86, 0.60, 0.10), sc(-0.55, 0.95, 0.50, 0.30, 3.4), sc(-0.46, 0.92, 0.48, 0.34, 3.4), sc(-0.37, 0.66, 0.50, 0.14, 3), sc(-0.15, 0.58, 0.49, 0.10, 3), sc(0.05, 0.62, 0.50, 0.12, 3), sc(0.18, 0.75, 0.52, 0.28, 3.4), sc(0.45, 0.785, 0.56, 0.28, 3.4), sc(0.70, 0.80, 0.66, 0.20, 3.2), sc(0.84, 0.78, 0.72, 0.06)] },
+      { mat: 'engine', secs: [sc(-0.30, 0.40, 0.36, 0.04), sc(-0.24, 0.50, 0.22, 0.22, 3.6), sc(0.10, 0.48, 0.22, 0.24, 3.6), sc(0.16, 0.42, 0.28, 0.04)] },
+      { mat: 'paint', steer: true, secs: [sc(-0.90, 0.50, 0.48, 0.04), sc(-0.84, 0.60, 0.56, 0.12), sc(-0.64, 0.64, 0.60, 0.12), sc(-0.48, 0.58, 0.55, 0.10), sc(-0.44, 0.54, 0.52, 0.03)] },
+      { mat: 'paint', steer: true, id: 'mask', secs: [sc(-0.555, 0.98, 0.90, 0.08), sc(-0.515, 1.04, 0.88, 0.30, 3.4), sc(-0.40, 1.04, 0.92, 0.34, 3.4), sc(-0.33, 1.00, 0.94, 0.18)] },
+      { mat: 'trim', secs: [sc(0.02, 0.40, 0.36, 0.02, 3, -0.10), sc(0.08, 0.40, 0.30, 0.05, 3, -0.10), sc(0.58, 0.34, 0.26, 0.05, 3, -0.10), sc(0.64, 0.32, 0.28, 0.02, 3, -0.10)] }
+    ],
+    lamps: [L_(0, 0.97, -0.535, 0.11, 0.04, 0.02, 'lens', true), L_(0.15, 0.95, -0.49, 0.028, 0.016, 0.02, 'amber', true, true),
+      L_(0, 0.75, 0.81, 0.065, 0.028, 0.02, 'tail'), L_(0.1, 0.74, 0.79, 0.022, 0.014, 0.014, 'amber', false, true)],
+    rails: [[V(0.13, 0.84, 0.40), V(0.12, 0.85, 0.72), 0.012, 'metal', true], [V(0.12, 0.33, 0.55), V(0.12, 0.76, 0.42), 0.02, 'metal', true]],
+    leds: [], heads: [], tails: [], stripe: { s: 0, z: [0.20, 0.80] }, carbon: [],
+    exhaust: [V(0.08, 0.28, -0.05), V(0.16, 0.36, 0.62)], wing: [0.30, 0.70, 0.15], fin: [0.70, 0.80], dash: [1.055, -0.42, 0.9, 0.14], mirrors: 'bar'
+  },
+  maxi: { // skutik bongsor
+    real: true, R: 0.29, zF: -0.68, zR: 0.66, tF: 0.12, tR: 0.14, head: [0.88, -0.52], bar: [1.06, -0.40, 0.36], seat: [0.815, 0.14, 0.78], peg: [0.40, -0.25], tuck: 0,
+    noSwing: true, alloy: 6,
+    shells: [
+      { mat: 'paint', main: true, secs: [sc(-0.74, 0.82, 0.52, 0.14), sc(-0.66, 1.02, 0.42, 0.42, 3.4), sc(-0.52, 1.06, 0.40, 0.48, 3.6), sc(-0.40, 0.96, 0.38, 0.44, 3.6), sc(-0.30, 0.56, 0.34, 0.20, 3.4), sc(-0.05, 0.54, 0.33, 0.20, 3.4), sc(0.12, 0.70, 0.36, 0.36, 3.4), sc(0.40, 0.80, 0.44, 0.40, 3.6), sc(0.70, 0.82, 0.56, 0.32, 3.4), sc(0.88, 0.80, 0.66, 0.12), sc(0.94, 0.76, 0.70, 0.03)] },
+      { mat: 'trim', secs: [sc(-0.36, 0.385, 0.33, 0.06), sc(-0.32, 0.395, 0.33, 0.46, 4), sc(0.02, 0.395, 0.33, 0.46, 4), sc(0.08, 0.385, 0.34, 0.06)] },
+      { mat: 'engine', secs: [sc(0.02, 0.44, 0.38, 0.02, 3, -0.15), sc(0.08, 0.48, 0.24, 0.12, 3, -0.15), sc(0.54, 0.44, 0.20, 0.12, 3, -0.15), sc(0.70, 0.40, 0.22, 0.09, 3, -0.15), sc(0.76, 0.34, 0.28, 0.02, 3, -0.15)] },
+      { mat: 'paint', steer: true, secs: [sc(-0.94, 0.50, 0.48, 0.05), sc(-0.88, 0.58, 0.55, 0.16), sc(-0.68, 0.63, 0.59, 0.17), sc(-0.52, 0.58, 0.55, 0.14), sc(-0.48, 0.54, 0.52, 0.04)] },
+      { mat: 'trim', steer: true, id: 'mask', secs: [sc(-0.48, 1.06, 1.02, 0.06), sc(-0.45, 1.09, 1.00, 0.22, 3.4), sc(-0.36, 1.09, 1.01, 0.24, 3.4), sc(-0.32, 1.06, 1.03, 0.08)] }
+    ],
+    lamps: [L_(0.12, 0.955, -0.705, 0.08, 0.032, 0.03, 'lens', false, true), L_(0, 0.895, -0.735, 0.14, 0.01, 0.012, 'glow'), L_(0.2, 0.93, -0.66, 0.035, 0.014, 0.02, 'amber', false, true),
+      L_(0, 0.76, 0.875, 0.085, 0.024, 0.02, 'tail'), L_(0.12, 0.74, 0.83, 0.025, 0.014, 0.014, 'amber', false, true)],
+    rails: [[V(0.16, 0.86, 0.42), V(0.13, 0.88, 0.80), 0.014, 'trim', true], [V(0.15, 0.40, 0.62), V(0.14, 0.66, 0.48), 0.022, 'engine', true]],
+    leds: [], heads: [], tails: [], stripe: { s: 0, z: [0.16, 0.86] }, carbon: [],
+    screen: [-0.70, -0.48, 0.26, 0.55], exhaust: [V(0.12, 0.30, 0.25), V(0.20, 0.44, 0.72)], wing: [0.30, 0.74, 0.21], fin: [0.76, 0.82], dash: [1.11, -0.40, 0.95, 0.17], mirrors: 'bar'
+  },
+  rajawali: { // sport naked
+    real: true, R: 0.30, zF: -0.70, zR: 0.64, tF: 0.10, tR: 0.14, head: [0.94, -0.48], bar: [1.05, -0.36, 0.36], seat: [0.86, 0.06, 0.55], peg: [0.40, 0.12], tuck: 0.3,
+    frame: true, alloy: 5,
+    shells: [
+      { mat: 'paint', main: true, secs: [sc(-0.46, 0.96, 0.88, 0.06), sc(-0.40, 1.02, 0.82, 0.30, 3.2), sc(-0.24, 1.06, 0.80, 0.40, 3.4), sc(-0.04, 1.00, 0.80, 0.36, 3.4), sc(0.08, 0.90, 0.80, 0.26, 3.2), sc(0.30, 0.86, 0.76, 0.22, 3.2), sc(0.55, 0.94, 0.82, 0.18, 3.2), sc(0.74, 1.00, 0.92, 0.10), sc(0.80, 1.00, 0.96, 0.03)] },
+      { mat: 'paint2', mirror: true, secs: [sc(-0.44, 0.90, 0.78, 0.02, 3, 0.18), sc(-0.38, 0.98, 0.66, 0.07, 4, 0.19), sc(-0.18, 0.90, 0.66, 0.06, 4, 0.19), sc(-0.06, 0.80, 0.70, 0.02, 3, 0.17)] },
+      { mat: 'engine', secs: [sc(-0.34, 0.62, 0.56, 0.05), sc(-0.28, 0.74, 0.36, 0.26, 4), sc(0.06, 0.72, 0.36, 0.28, 4), sc(0.14, 0.66, 0.44, 0.2, 3.5), sc(0.20, 0.58, 0.52, 0.04)] },
+      { mat: 'trim', steer: true, id: 'mask', secs: [sc(-0.64, 0.96, 0.92, 0.04), sc(-0.60, 1.02, 0.84, 0.22, 3), sc(-0.52, 1.03, 0.84, 0.24, 3), sc(-0.48, 1.0, 0.88, 0.06)] },
+      { mat: 'paint', steer: true, secs: [sc(-0.92, 0.56, 0.54, 0.03), sc(-0.86, 0.63, 0.60, 0.12), sc(-0.70, 0.66, 0.62, 0.13), sc(-0.56, 0.625, 0.595, 0.11), sc(-0.52, 0.59, 0.57, 0.03)] }
+    ],
+    lamps: [L_(0, 0.93, -0.645, 0.09, 0.065, 0.025, 'lens', true), L_(0, 0.89, -0.648, 0.07, 0.008, 0.008, 'glow', true), L_(0.15, 0.93, -0.55, 0.03, 0.015, 0.02, 'amber', true, true),
+      L_(0, 0.965, 0.80, 0.07, 0.025, 0.02, 'tail'), L_(0.1, 0.9, 0.84, 0.022, 0.013, 0.013, 'amber', false, true)],
+    rails: [[V(0, 0.62, 0.30), V(0, 0.86, 0.10), 0.025, 'gold']],
+    leds: [], heads: [], tails: [], stripe: { s: 0, z: [-0.40, 0.74] }, carbon: [],
+    exhaust: [V(0.12, 0.34, 0.02), V(0.16, 0.46, 0.42)], wing: [-0.30, 0.80, 0.22], fin: [0.66, 0.99], dash: [1.075, -0.48, 1.0, 0.15], mirrors: 'bar'
+  },
+  bromo: { // trail
+    real: true, R: 0.35, RR: 0.33, zF: -0.78, zR: 0.66, tF: 0.09, tR: 0.12, head: [1.02, -0.52], bar: [1.17, -0.40, 0.40], seat: [1.0, 0.06, 0.78], peg: [0.44, 0.10], tuck: 0.1,
+    wire: true,
+    shells: [
+      { mat: 'paint', main: true, secs: [sc(-0.44, 1.04, 0.94, 0.05), sc(-0.38, 1.08, 0.88, 0.24, 3.2), sc(-0.18, 1.07, 0.86, 0.30, 3.4), sc(0.02, 1.00, 0.84, 0.24, 3.2), sc(0.24, 0.98, 0.80, 0.24, 3.2), sc(0.50, 0.99, 0.84, 0.22, 3.2), sc(0.74, 1.00, 0.92, 0.16), sc(0.92, 1.00, 0.96, 0.10), sc(1.02, 0.99, 0.97, 0.03)] },
+      { mat: 'paint2', mirror: true, secs: [sc(-0.42, 1.02, 0.80, 0.02, 3, 0.16), sc(-0.36, 1.04, 0.68, 0.06, 4, 0.17), sc(-0.16, 0.96, 0.70, 0.05, 4, 0.17), sc(-0.06, 0.88, 0.76, 0.02, 3, 0.15)] },
+      { mat: 'engine', secs: [sc(-0.30, 0.66, 0.60, 0.05), sc(-0.24, 0.76, 0.40, 0.24, 4), sc(0.08, 0.74, 0.40, 0.26, 4), sc(0.14, 0.68, 0.48, 0.18, 3.5), sc(0.20, 0.62, 0.56, 0.04)] },
+      { mat: 'paint', steer: true, secs: [sc(-1.10, 0.84, 0.82, 0.03), sc(-1.02, 0.865, 0.825, 0.12), sc(-0.78, 0.88, 0.84, 0.13), sc(-0.58, 0.86, 0.82, 0.12), sc(-0.52, 0.83, 0.81, 0.03)] },
+      { mat: 'paint2', steer: true, id: 'mask', secs: [sc(-0.66, 1.10, 0.92, 0.04), sc(-0.62, 1.14, 0.86, 0.22, 3), sc(-0.56, 1.12, 0.86, 0.22, 3), sc(-0.53, 1.08, 0.90, 0.04)] }
+    ],
+    lamps: [L_(0, 1.03, -0.668, 0.065, 0.045, 0.02, 'lens', true), L_(0.13, 1.0, -0.6, 0.025, 0.014, 0.02, 'amber', true, true),
+      L_(0, 0.985, 1.0, 0.05, 0.022, 0.02, 'tail'), L_(0.08, 0.96, 0.98, 0.02, 0.012, 0.012, 'amber', false, true)],
+    rails: [[V(0, 0.66, 0.32), V(0, 0.98, 0.08), 0.026, 'gold']],
+    leds: [], heads: [], tails: [], stripe: { s: 0, z: [0.10, 0.96] }, carbon: [],
+    exhaust: [V(0.12, 0.62, 0.0), V(0.15, 0.86, 0.60)], wing: [-0.30, 0.86, 0.18], fin: [0.84, 1.0], dash: [1.19, -0.48, 1.0, 0.12], mirrors: 'bar'
+  },
+  sprint: { // sport fairing
+    real: true, R: 0.30, zF: -0.70, zR: 0.66, tF: 0.11, tR: 0.15, head: [0.92, -0.50], bar: [0.96, -0.40, 0.30], seat: [0.915, 0.20, 0.44], peg: [0.44, 0.16], tuck: 0.65,
+    alloy: 5,
+    shells: [
+      { mat: 'paint', main: true, secs: [sc(-0.98, 0.82, 0.74, 0.04), sc(-0.92, 0.90, 0.70, 0.24, 2.8), sc(-0.80, 0.98, 0.66, 0.40, 3.2), sc(-0.62, 1.02, 0.56, 0.46, 3.6), sc(-0.40, 1.00, 0.42, 0.48, 3.8), sc(-0.18, 0.98, 0.34, 0.44, 3.8), sc(0.02, 0.92, 0.38, 0.34, 3.6), sc(0.16, 0.88, 0.66, 0.26, 3.4), sc(0.34, 0.90, 0.80, 0.22, 3.2), sc(0.58, 1.00, 0.88, 0.18, 3.2), sc(0.76, 1.04, 0.97, 0.08), sc(0.82, 1.04, 1.0, 0.02)] },
+      { mat: 'paint', steer: true, secs: [sc(-0.92, 0.56, 0.54, 0.03), sc(-0.86, 0.63, 0.60, 0.12), sc(-0.70, 0.66, 0.62, 0.13), sc(-0.56, 0.625, 0.595, 0.11), sc(-0.52, 0.59, 0.57, 0.03)] }
+    ],
+    lamps: [L_(0.105, 0.895, -0.925, 0.07, 0.028, 0.03, 'lens', false, true), L_(0.1, 0.862, -0.93, 0.055, 0.006, 0.01, 'glow', false, true), L_(0.24, 0.93, -0.70, 0.03, 0.012, 0.02, 'amber', false, true),
+      L_(0, 1.005, 0.81, 0.08, 0.02, 0.02, 'tail'), L_(0.09, 0.93, 0.86, 0.02, 0.012, 0.012, 'amber', false, true)],
+    rails: [[V(0, 0.62, 0.36), V(0, 0.90, 0.14), 0.025, 'gold']],
+    leds: [], heads: [], tails: [], stripe: { s: 0, z: [-0.90, 0.78] }, carbon: [{ s: 0, z: [-0.58, 0.12], th: [4.8, 5.95] }],
+    screen: [-0.86, -0.52, 0.10, 0.6], exhaust: [V(0.1, 0.34, 0.05), V(0.15, 0.50, 0.48)], wing: [-0.50, 0.84, 0.25], fin: [0.62, 1.04], dash: [1.0, -0.56, 1.1, 0.16], mirrors: 'fairing'
+  },
+  // ---- motor konsep ----
   arus: {
     R: 0.31, zF: -0.70, zR: 0.66, tF: 0.12, tR: 0.18, head: [0.92, -0.47], bar: [1.02, -0.36, 0.34], seat: [0.93, 0.24], peg: [0.40, 0.14], tuck: 0.35,
     shells: [
@@ -318,7 +449,8 @@ function rod(parent, a, b, r, mat, seg, r2) {
   m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); parent.add(m); return m;
 }
 function ball(parent, p, r, mat, sx, sy, sz) { const m = new T.Mesh(new T.SphereGeometry(r, 14, 10), mat); m.position.copy(p); if (sx) m.scale.set(sx, sy, sz); parent.add(m); return m; }
-function wheel(R, w, M, hubless) {
+function wheel(R, w, M, hubless, G) {
+  G = G || {};
   const g = new T.Group(), spin = new T.Group(); g.add(spin);
   const tire = new T.Mesh(new T.TorusGeometry(R - w * 0.42, w * 0.42, 10, 30), M.rubber); tire.rotation.y = Math.PI / 2; tire.scale.z = 1; spin.add(tire);
   if (hubless) {
@@ -329,15 +461,20 @@ function wheel(R, w, M, hubless) {
     const rimR = R - w * 0.85;
     const ring = new T.Mesh(new T.TorusGeometry(rimR, 0.018, 6, 32), M.rim); ring.rotation.y = Math.PI / 2; spin.add(ring);
     const hub = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, w * 0.8, 12), M.rim); hub.rotation.z = Math.PI / 2; spin.add(hub);
-    for (let i = 0; i < 5; i++) {
-      const a = i / 5 * Math.PI * 2;
+    if (G.wire) for (let i = 0; i < 28; i++) {
+      const a = i / 28 * Math.PI * 2, xo = (i % 2 ? 1 : -1) * w * 0.28, a2 = a + (i % 4 < 2 ? 0.32 : -0.32);
+      rod(spin, V(xo, Math.cos(a) * 0.05, Math.sin(a) * 0.05), V(0, Math.cos(a2) * (rimR - 0.01), Math.sin(a2) * (rimR - 0.01)), 0.0035, M.metal, 4);
+    }
+    const nSp = G.wire ? 0 : G.alloy || 5;
+    for (let i = 0; i < nSp; i++) {
+      const a = i / nSp * Math.PI * 2;
       for (const da of [-0.09, 0.09]) {
         const sp = new T.Mesh(new T.BoxGeometry(0.018, rimR - 0.04, 0.026), M.rim);
         sp.position.set(0, Math.cos(a + da) * (rimR / 2 + 0.02), Math.sin(a + da) * (rimR / 2 + 0.02)); sp.rotation.x = a + da; spin.add(sp);
       }
     }
     const disc = new T.Mesh(new T.CylinderGeometry(R * 0.6, R * 0.6, 0.008, 28), M.metal); disc.rotation.z = Math.PI / 2; disc.position.x = w * 0.32; spin.add(disc);
-    const cal = new T.Mesh(new T.BoxGeometry(0.035, 0.07, 0.05), M.glow); cal.position.set(w * 0.42, R * 0.45, -R * 0.3); g.add(cal);
+    const cal = new T.Mesh(new T.BoxGeometry(0.035, 0.07, 0.05), G.real ? M.caliper : M.glow); cal.position.set(w * 0.42, R * 0.45, -R * 0.3); g.add(cal);
   }
   g.userData.spin = spin;
   return g;
@@ -357,6 +494,7 @@ function glowTex() {
 function build(id, look, o) {
   o = o || {};
   const G = GEO[id] || GEO.arus, M = makeMats(look, o), cock = !!o.cockpit;
+  if (G.real) { M.suit = M.jacket; M.suit2 = M.jacket; }
   const outer = new T.Group(), g = new T.Group(); outer.add(g);
   const pivot = V(0, G.head[0], G.head[1]);
   const steer = new T.Group(); steer.position.copy(pivot); g.add(steer);
@@ -401,13 +539,19 @@ function build(id, look, o) {
   };
   G.heads.forEach(arcLight); G.tails.forEach(arcLight);
   // jok
-  const sz = G.seat[1], sy = G.seat[0];
-  put(loftGeo([{ z: sz - 0.2, y: sy - 0.01, w: 0.04, t: 0.015 }, { z: sz - 0.14, y: sy, w: 0.25, t: 0.035, b: 0.03, p: 3 }, { z: sz + 0.12, y: sy + 0.01, w: 0.23, t: 0.035, b: 0.03, p: 3 }, { z: sz + 0.2, y: sy + 0.03, w: 0.04, t: 0.015 }], 16, 3), M.seat);
+  const sz = G.seat[1], sy = G.seat[0], s0 = sz - 0.2, s1 = s0 + (G.seat[2] || 0.4), sw = G.real ? 0.27 : 0.25;
+  put(loftGeo([{ z: s0, y: sy - 0.01, w: 0.04, t: 0.015 }, { z: s0 + 0.06, y: sy, w: sw, t: 0.035, b: 0.03, p: 3 }, { z: s1 - 0.08, y: sy + 0.01, w: sw - 0.02, t: 0.035, b: 0.03, p: 3 }, { z: s1, y: sy + 0.03, w: 0.04, t: 0.015 }], 16, 3), M.seat);
+  // lampu (lensa, sein, stop) dan pipa/batang tambahan
+  for (const l of G.lamps || []) for (const sx of l.mir ? [1, -1] : [1]) {
+    const p = V(l.p[0] * sx, l.p[1], l.p[2]), m = new T.Mesh(new T.SphereGeometry(1, 14, 10), M[l.m]);
+    m.scale.set(l.s[0], l.s[1], l.s[2]); m.position.copy(l.st ? rel(p) : p); (l.st ? steer : g).add(m);
+  }
+  for (const [a, b, r, mat, mir] of G.rails || []) for (const sx of mir ? [1, -1] : [1]) rod(g, V(a.x * sx, a.y, a.z), V(b.x * sx, b.y, b.z), r, M[mat], 8);
 
   // roda
   const RR = G.RR || G.R;
-  const fw = wheel(G.R, G.tF, M, G.hubless); fw.position.copy(rel(V(0, G.R, G.zF))); steer.add(fw);
-  const rw = wheel(RR, G.tR, M, G.hubless); rw.position.set(0, RR, G.zR); g.add(rw);
+  const fw = wheel(G.R, G.tF, M, G.hubless, G); fw.position.copy(rel(V(0, G.R, G.zF))); steer.add(fw);
+  const rw = wheel(RR, G.tR, M, G.hubless, G); rw.position.set(0, RR, G.zR); g.add(rw);
   const spins = [fw.userData.spin, rw.userData.spin];
   // garpu depan
   if (G.hubless) {
@@ -421,10 +565,10 @@ function build(id, look, o) {
     const top = G.head[0] - 0.02;
     for (const sx of [-1, 1]) {
       const a = V(sx * 0.085, top, G.head[1]), c = V(sx * 0.085, G.R, G.zF), mid = a.clone().lerp(c, 0.45);
-      rod(steer, rel(a), rel(mid), 0.028, M.engine, 10); rod(steer, rel(mid), rel(c), 0.022, M.gold, 10);
+      rod(steer, rel(a), rel(mid), 0.028, M.engine, 10); rod(steer, rel(mid), rel(c), 0.022, G.real && !G.wire ? M.metal : M.gold, 10);
     }
     // swingarm
-    for (const sx of [-1, 1]) rod(g, V(sx * 0.1, G.R + 0.16, 0.1), V(sx * (G.tR / 2 + 0.03), RR, G.zR), 0.026, M.engine, 8);
+    if (!G.noSwing) for (const sx of [-1, 1]) rod(g, V(sx * 0.1, G.R + 0.16, 0.1), V(sx * (G.tR / 2 + 0.03), RR, G.zR), 0.026, M.engine, 8);
   }
   // rangka teralis
   if (G.frame) for (const sx of [-1, 1]) {
@@ -444,7 +588,7 @@ function build(id, look, o) {
     if (G.mirrors === 'bar') {
       const s0 = V(sx * (bh - 0.08), by, bz), s1 = V(sx * (bh - 0.02), by + 0.2, bz + 0.03);
       rod(steer, rel(s0), rel(s1), 0.006, M.engine, 6);
-      const mb = new T.Mesh(new T.SphereGeometry(0.06, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.paint); mb.scale.set(1.0, 0.45, 0.4); mb.rotation.x = -Math.PI / 2; mb.position.copy(rel(s1)); steer.add(mb);
+      const mb = new T.Mesh(new T.SphereGeometry(0.06, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), G.real ? M.trim : M.paint); mb.scale.set(1.0, 0.45, 0.4); mb.rotation.x = -Math.PI / 2; mb.position.copy(rel(s1)); steer.add(mb);
       const mg = new T.Mesh(new T.CircleGeometry(0.056, 18), M.mirror); mg.scale.set(1.0, 0.45, 1); mg.position.copy(rel(s1)).add(V(0, 0, 0.004)); steer.add(mg);
     }
   }
@@ -539,12 +683,13 @@ function build(id, look, o) {
     rod(arms, rel(elbow), rel(grip), 0.047, M.suit, 10, 0.04);
     rod(arms, rel(elbow.clone().lerp(grip, 0.25)), rel(elbow.clone().lerp(grip, 0.7)), 0.05, M.suit2, 10, 0.045);
     ball(arms, rel(grip.clone().add(V(0, 0.01, 0.01))), 0.045, M.suit, 1.0, 0.85, 1.3);
-    const knuckle = ball(arms, rel(grip.clone().add(V(0, 0.04, -0.005))), 0.03, M.glow, 1.2, 0.4, 1.2); knuckle.visible = true;
+    if (!G.real) ball(arms, rel(grip.clone().add(V(0, 0.04, -0.005))), 0.03, M.glow, 1.2, 0.4, 1.2);
     if (!cock) {
       const hp = hip.clone().add(V(sx * 0.12, 0, 0)), foot = V(sx * 0.17, G.peg[0], G.peg[1]);
       const knee = V(sx * 0.25, (hp.y + foot.y) / 2 + 0.2, Math.min(hp.z, foot.z) - 0.22);
-      rod(rider, hp, knee, 0.08, M.suit, 10, 0.07); rod(rider, knee, foot, 0.06, M.suit, 10, 0.05);
-      ball(rider, knee, 0.06, M.suit2, 1, 1, 1.1);
+      const legM = G.real ? M.jeans : M.suit;
+      rod(rider, hp, knee, 0.08, legM, 10, 0.07); rod(rider, knee, foot, 0.06, legM, 10, 0.05);
+      ball(rider, knee, 0.06, G.real ? legM : M.suit2, 1, 1, 1.1);
       ball(rider, foot.clone().add(V(0, 0.02, -0.06)), 0.055, M.rubber, 0.8, 0.7, 1.8);
       rod(rider, V(sx * 0.17, G.peg[0] - 0.02, G.peg[1] - 0.05), V(sx * 0.12, G.peg[0] - 0.02, G.peg[1] + 0.05), 0.012, M.metal, 6);
       ball(rider, shoulder, 0.075, M.suit2, 1, 0.8, 1);
@@ -554,13 +699,16 @@ function build(id, look, o) {
     rod(rider, hip, sh, 0.15, M.suit, 14, 0.13);
     ball(rider, hip, 0.15, M.suit, 1.15, 0.8, 1);
     ball(rider, sh, 0.16, M.suit, 1.25, 0.7, 0.95);
-    // punuk aerodinamis di punggung
+    // punuk aerodinamis di punggung (hanya motor konsep)
+    if (!G.real) {
     const hump = ball(rider, sh.clone().lerp(hip, 0.25).add(V(0, 0.09, 0.05)), 0.12, M.suit2, 0.8, 0.45, 1.3); hump.lookAt(hip.clone().add(V(0, 0.09, 0.05)));
     rod(rider, sh.clone().lerp(hip, 0.1).add(V(0, 0.13, 0)), sh.clone().lerp(hip, 0.7).add(V(0, 0.12, 0)), 0.008, M.glow, 6);
+    }
     const helm = ball(rider, headC, 0.145, M.helm, 1, 1.02, 1.12);
     const vis = new T.Mesh(new T.SphereGeometry(0.148, 18, 10, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.36, Math.PI * 0.26), M.visor);
     vis.scale.set(1, 1.02, 1.12); vis.position.copy(headC); rider.add(vis);
-    const fin = new T.Mesh(new T.BoxGeometry(0.012, 0.04, 0.16), M.glow); fin.position.copy(headC).add(V(0, 0.14, 0.05)); rider.add(fin);
+    if (!G.real) { const fin = new T.Mesh(new T.BoxGeometry(0.012, 0.04, 0.16), M.glow); fin.position.copy(headC).add(V(0, 0.14, 0.05)); rider.add(fin); }
+    else { const nk = ball(rider, sh.clone().addScaledVector(neck, 0.08), 0.05, M.skin); nk.scale.set(1, 1.2, 1); }
     helm.userData.head = true;
   }
 
