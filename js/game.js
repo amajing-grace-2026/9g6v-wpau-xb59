@@ -286,6 +286,7 @@ function wayPts(w) {
 }
 function flatPts(arr) { const xs = [], zs = []; for (let i = 0; i < arr.length; i += 2) { xs.push(arr[i]); zs.push(arr[i + 1]); } return [xs, zs]; }
 
+const MEDIANS = []; // [x, z, lebar, tx, tz, nama jalan]
 function buildGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000),
     new THREE.MeshBasicMaterial({ color: 0x7c8869, depthWrite: false }));
@@ -397,6 +398,29 @@ function buildGround() {
   kx.fillStyle = '#ecece8'; kx.fillRect(0, 0, 4, 2); kx.fillStyle = '#222326'; kx.fillRect(4, 0, 4, 2);
   const kt = new THREE.CanvasTexture(kc); kt.wrapS = THREE.RepeatWrapping; kt.magFilter = THREE.NearestFilter; kt.anisotropy = 4;
   groundMesh(kpos, 0xffffff, -9.5, { uv: kuv, map: kt });
+  // median taman di jalan dua jalur (dua jalan searah yang sejajar, mis. Jl. Besar Ijen)
+  const mpos2 = [];
+  W.forEach((w, wi) => {
+    if (w[0] > 2 || w[2] !== 1) return;
+    const [xs, zs] = wayPts(w), hw = TYPE_HW[w[0]];
+    let L = 0; for (let i = 0; i < xs.length - 1; i++) L += Math.hypot(xs[i + 1] - xs[i], zs[i + 1] - zs[i]);
+    for (let d = 3; d < L - 3; d += 6) {
+      const p = sampleAt(xs, zs, d); if (!p) break;
+      const [px, pz, tx, tz] = p;
+      for (const side of [1, -1]) {
+        const rx = -tz * side, rz = tx * side; let gap = -1, other = -1;
+        for (let k = 0.6; k < 24; k += 0.6) {
+          const nr = nearestRoad(px + rx * (hw + k), pz + rz * (hw + k), 30);
+          if (nr.edge < 0) { if (nr.way !== wi && W[nr.way][2] === 1 && W[nr.way][0] <= 2 && nr.tx * tx + nr.tz * tz < -0.8) { gap = k; other = nr.way; } break; }
+        }
+        if (gap < 1.6 || other < wi) continue;
+        const cx = px + rx * (hw + gap / 2), cz = pz + rz * (hw + gap / 2), hwM = gap / 2 - 0.35;
+        quad(mpos2, cx - tx * 3.2, cz - tz * 3.2, cx + tx * 3.2, cz + tz * 3.2, rx, rz, -hwM, hwM, 0);
+        MEDIANS.push([cx, cz, gap, tx, tz, w[1] >= 0 ? D.names[w[1]] : '']);
+      }
+    }
+  });
+  groundMesh(mpos2, 0x5f8a45, -10.2);
   return junctions;
 }
 
@@ -710,13 +734,15 @@ const tiles = new Map();
 function tileOf(x, z) {
   const tx = Math.floor((x - minX) / TILE), tz = Math.floor((z - minZ) / TILE), k = tz * 1000 + tx;
   let t = tiles.get(k);
-  if (!t) { t = { cx: minX + (tx + 0.5) * TILE, cz: minZ + (tz + 0.5) * TILE, b: [], r: [], t: [], u: [], l: [], s: [], meshes: [] }; tiles.set(k, t); }
+  if (!t) { t = { cx: minX + (tx + 0.5) * TILE, cz: minZ + (tz + 0.5) * TILE, b: [], r: [], t: [], u: [], l: [], s: [], p: [], g: [], w: [], meshes: [] }; tiles.set(k, t); }
   return t;
 }
 // ruko & rumah di Malang: banyak cat krem, putih, dan pastel (hijau mint, kuning, biru muda, salem)
 const BLD_COLORS = ['#cfc9bd', '#d6d0c3', '#c2c6c1', '#c9bfaf', '#d3cbbd', '#c6bcab', '#d2d4cc', '#e9e4d6', '#e8d9a8', '#bcd4c0', '#a9c6d8', '#e7c3a5', '#dcc0c8', '#f0eee6', '#d8c98f'].map(c => new THREE.Color(c));
 // papan nama toko: warna-warna mencolok khas pinggir jalan
 const SIGN_COLORS = ['#c62828', '#1565c0', '#f9a825', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#d81b60', '#fdd835', '#e53935', '#0d47a1', '#ffffff'].map(c => new THREE.Color(c));
+// rumah kolonial Belanda di kawasan Ijen: putih & krem
+const COLONIAL_COLORS = ['#f4f2ea', '#efe9da', '#ece6d2', '#f7f5ef'].map(c => new THREE.Color(c));
 const PLATE_COLORS = ['#ffffff', '#fafafa', '#1f1f1f', '#fff59d'].map(c => new THREE.Color(c));
 const ROOF_COLORS = ['#a8634a', '#9b5a43', '#b26f52', '#8c5a48', '#7d6a5e', '#a0715c'].map(c => new THREE.Color(c));
 const TREE_COLORS = ['#4f7a3a', '#5a8443', '#476f35', '#628a48', '#3f6b33'].map(c => new THREE.Color(c));
@@ -740,6 +766,53 @@ function genCity(treeSpots, junctions) {
       const nx = uz, nz = -ux, d0 = hw + 5;
       const x = cx + ux * d0 + nx * (hw + 1.1), z = cz + uz * d0 + nz * (hw + 1.1);
       tileOf(x, z).l.push([x, z, Math.atan2(nz, -nx), 1]); addCollider(x, z, 0.25, -1); k++;
+    }
+  }
+  // median: palem raja di Jl. Ijen, pohon kecil & tabebuya di median lain
+  const isIjen = nm => /Ijen/.test(nm || '');
+  MEDIANS.forEach(([x, z, gap, tx, tz, nm], i) => {
+    markDisc(x, z, gap / 2);
+    if (isIjen(nm)) { if (i % 2 === 0) { tileOf(x, z).p.push([x, z, 0.9 + rnd() * 0.25]); addCollider(x, z, 0.3, -1); } }
+    else if (gap > 2.6 && i % 2 === 0) { addTree(x, z, 0.55 + rnd() * 0.25, false); if (rnd() < 0.3) { const tl = tileOf(x, z).t; tl[tl.length - 1][3] = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]; } }
+  });
+  // tiang listrik beton + kabel di jalan sedang dan kecil (khas kampung & pinggir kota)
+  const GAP_COL = ['#f2f1ea', '#c62828', '#2e7d32', '#f2c230', '#1e63b5', '#e6e2d6'].map(c => new THREE.Color(c)), GDARK = new THREE.Color('#2a2a2a');
+  for (const w of W) {
+    if (w[0] < 3) continue;
+    const [xs, zs] = wayPts(w), hw = TYPE_HW[w[0]]; let prev = null;
+    walk(xs, zs, 30, 38, (px, pz, tx, tz) => {
+      const nx = -tz, nz = tx, x = px + nx * (hw + 0.55), z = pz + nz * (hw + 0.55);
+      if (nearestRoad(x, z, 30).edge < 0.25) { prev = null; return; }
+      const yaw = Math.atan2(-nz, nx); // lengan tiang melintang jalan
+      const tl = tileOf(x, z); tl.l.push([x, z, yaw, 2]); addCollider(x, z, 0.18, -1);
+      const top = [[x - nx * 0.55, 7.3, z - nz * 0.55], [x + nx * 0.55, 7.3, z + nz * 0.55], [x, 6.6, z]];
+      if (prev && Math.hypot(prev.x - x, prev.z - z) < 46) {
+        for (let k = 0; k < 3; k++) {
+          const [ax, ay, az] = prev.top[k], [bx, by, bz] = top[k], sag = 0.55;
+          for (let j = 0; j < 4; j++) {
+            const t0 = j / 4, t1 = (j + 1) / 4, y0 = lerp(ay, by, t0) - sag * 4 * t0 * (1 - t0), y1 = lerp(ay, by, t1) - sag * 4 * t1 * (1 - t1);
+            tl.w.push(lerp(ax, bx, t0), y0, lerp(az, bz, t0), lerp(ax, bx, t1), y1, lerp(az, bz, t1));
+          }
+        }
+      }
+      prev = { x, z, top };
+    });
+  }
+  // gapura kampung di mulut gang yang keluar dari jalan besar
+  for (let n = 0; n < NN; n++) {
+    if (deg[n] < 3) continue;
+    let major = 9; for (let e = adjStart[n]; e < adjStart[n + 1]; e++) major = Math.min(major, adjType[e]);
+    if (major > 3) continue;
+    const cx0 = NXY[2 * n], cz0 = NXY[2 * n + 1];
+    for (let e = adjStart[n]; e < adjStart[n + 1]; e++) {
+      const t = adjType[e]; if (t < 5 || adjLen[e] < 16 || rnd() > 0.55) continue;
+      const m = adjTo[e], L = adjLen[e], ux = (NXY[2 * m] - cx0) / L, uz = (NXY[2 * m + 1] - cz0) / L, nx = -uz, nz = ux;
+      const d = TYPE_HW[major] + 5.5, cx = cx0 + ux * d, cz = cz0 + uz * d, half = TYPE_HW[t] + 0.75, yaw = Math.atan2(-nz, nx);
+      const col = GAP_COL[Math.floor(rnd() * GAP_COL.length)], col2 = GAP_COL[Math.floor(rnd() * GAP_COL.length)], tl = tileOf(cx, cz);
+      for (const sd of [1, -1]) { const px = cx + nx * half * sd, pz = cz + nz * half * sd; tl.g.push([px, pz, 0.5, 3.5, 0.5, yaw, col, 0]); addCollider(px, pz, 0.3, -1); markDisc(px, pz, 1); }
+      tl.g.push([cx, cz, half * 2 + 0.5, 0.5, 0.42, yaw, col, 3.4]);
+      tl.g.push([cx, cz, Math.min(2.4, half), 0.55, 0.44, yaw, col2, 3.9]);
+      tl.g.push([cx, cz, Math.min(2.0, half * 1.4), 0.3, 0.46, yaw, GDARK, 3.48]);
     }
   }
   // lampu jalan (PJU) di jalan besar
@@ -781,6 +854,15 @@ function genCity(treeSpots, junctions) {
   for (const w of W) {
     if (w[0] > 3) continue;
     const [xs, zs] = wayPts(w), hw = TYPE_HW[w[0]];
+    if (isIjen(w[1] >= 0 ? D.names[w[1]] : '')) {
+      walk(xs, zs, 12, 15, (px, pz, tx, tz) => {
+        for (const side of [1, -1]) {
+          const x = px - tz * side * (hw + 1.3), z = pz + tx * side * (hw + 1.3);
+          if (nearestRoad(x, z, 30).edge > 0.6 && occFree(x, z)) { tileOf(x, z).p.push([x, z, 0.85 + rnd() * 0.3]); addCollider(x, z, 0.3, -1); markDisc(x, z, 1); }
+        }
+      });
+      continue;
+    }
     walk(xs, zs, 16, 26, (px, pz, tx, tz) => {
       for (const side of [1, -1]) {
         if (rnd() < 0.35) continue;
@@ -792,19 +874,19 @@ function genCity(treeSpots, junctions) {
   // buildings along roads (major roads first)
   const order = W.map((w, i) => i).sort((a, b) => W[a][0] - W[b][0]);
   for (const wi of order) {
-    const w = W[wi], t = w[0], hw = TYPE_HW[t];
+    const w = W[wi], t = w[0], hw = TYPE_HW[t], ijen = isIjen(w[1] >= 0 ? D.names[w[1]] : '');
     const [xs, zs] = wayPts(w);
     let L = 0; for (let i = 0; i < xs.length - 1; i++) L += Math.hypot(xs[i + 1] - xs[i], zs[i + 1] - zs[i]);
     if (L < 10) continue;
     let s = 3 + rnd() * 4;
     while (s < L - 4) {
-      const bw = (t <= 2 ? 9 : 7) + rnd() * 8;
+      const bw = ijen ? 13 + rnd() * 7 : (t <= 2 ? 9 : 7) + rnd() * 8;
       const p = sampleAt(xs, zs, s + bw / 2);
       if (!p) break;
       const yaw = Math.atan2(-p[3], p[2]);
       for (const side of [1, -1]) {
         if (rnd() < 0.08) continue;
-        const setback = hw + (t <= 3 ? 3.0 : 1.4);
+        const setback = hw + (ijen ? 7.5 : t <= 3 ? 3.0 : 1.4);
         let off = setback;
         for (let row = 0; row < 2; row++) {
           const bd = 8 + rnd() * 8;
@@ -813,16 +895,17 @@ function genCity(treeSpots, junctions) {
           if (!testOBB(cx, cz, bw / 2, bd / 2, yaw)) {
             markOBB(cx, cz, bw / 2 + 0.4, bd / 2 + 0.4, yaw);
             const r2 = rnd() * rnd();
-            const h = row === 1 ? 3.5 + r2 * 6 : t <= 2 ? 5 + r2 * 17 : t <= 4 ? 4 + r2 * 9 : 3.3 + r2 * 5;
+            const h = ijen ? 3.6 + rnd() * 0.8 : row === 1 ? 3.5 + r2 * 6 : t <= 2 ? 5 + r2 * 17 : t <= 4 ? 4 + r2 * 9 : 3.3 + r2 * 5;
             const tl = tileOf(cx, cz);
-            const col = BLD_COLORS[Math.floor(rnd() * BLD_COLORS.length)];
+            const col = ijen ? COLONIAL_COLORS[Math.floor(rnd() * COLONIAL_COLORS.length)] : BLD_COLORS[Math.floor(rnd() * BLD_COLORS.length)];
             tl.b.push([cx, cz, bw, h, bd, yaw, col]);
-            if (row === 0 && t <= 5 && h >= 4.4 && rnd() < 0.6) {
+            if (!ijen && row === 0 && t <= 5 && h >= 4.4 && rnd() < 0.6) {
               const fx = p[0] + nx * (off - 0.1), fz = p[1] + nz * (off - 0.1), sw = bw * (0.55 + rnd() * 0.35), sh = 0.8 + rnd() * 0.5, sy = 3.0 + rnd() * 0.5;
               tl.s.push([fx, fz, sw, sh, 0.16, yaw, SIGN_COLORS[Math.floor(rnd() * SIGN_COLORS.length)], sy]);
               tl.s.push([fx, fz, sw * (0.4 + rnd() * 0.3), sh * 0.32, 0.2, yaw, PLATE_COLORS[Math.floor(rnd() * PLATE_COLORS.length)], sy + sh * (0.2 + rnd() * 0.3)]);
             }
-            if (h < 9 && rnd() < 0.85) tl.r.push([cx, cz, bw + 0.8, 1.6 + rnd() * 1.2, bd + 0.8, yaw, ROOF_COLORS[Math.floor(rnd() * ROOF_COLORS.length)], h]);
+            if (ijen) tl.r.push([cx, cz, bw + 1.2, 2.8 + rnd() * 1.2, bd + 1.2, yaw, ROOF_COLORS[Math.floor(rnd() * ROOF_COLORS.length)], h]);
+            else if (h < 9 && rnd() < 0.85) tl.r.push([cx, cz, bw + 0.8, 1.6 + rnd() * 1.2, bd + 0.8, yaw, ROOF_COLORS[Math.floor(rnd() * ROOF_COLORS.length)], h]);
             else {
               // atap datar: tangki air, unit AC, dan kadang lantai atas yang lebih kecil
               const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (lx, lz) => [cx + lx * cs + lz * sn, cz - lx * sn + lz * cs];
@@ -945,8 +1028,25 @@ function buildTiles() {
       { geo: new THREE.SphereGeometry(0.11, 8, 6), color: [0.05, 0.3, 0.12], mat: MX(3.3, 4.53, 0, 0, 0, 0, 1, 1, 1.75) },
       { geo: new THREE.BoxGeometry(0.3, 0.7, 0.26), color: DARK, mat: MX(0.12, 2.6, 0) },
       { geo: new THREE.SphereGeometry(0.08, 8, 6), color: [1, 0.12, 0.1], mat: MX(0.12, 2.8, 0, 0, 0, 0, 1, 1, 1.9) },
-      { geo: new THREE.SphereGeometry(0.08, 8, 6), color: [0.05, 0.3, 0.12], mat: MX(0.12, 2.42, 0, 0, 0, 0, 1, 1, 1.9) }])
+      { geo: new THREE.SphereGeometry(0.08, 8, 6), color: [0.05, 0.3, 0.12], mat: MX(0.12, 2.42, 0, 0, 0, 0, 1, 1, 1.9) }]),
+    // tiang listrik beton dengan palang & isolator
+    mergeParts([{ geo: new THREE.CylinderGeometry(0.1, 0.16, 7.6, 6), color: [0.62, 0.62, 0.6], mat: MX(0, 3.8, 0) },
+      { geo: new THREE.BoxGeometry(1.4, 0.1, 0.1), color: [0.35, 0.36, 0.38], mat: MX(0, 7.2, 0) },
+      { geo: new THREE.CylinderGeometry(0.035, 0.035, 0.14, 6), color: [0.85, 0.85, 0.8], mat: MX(-0.55, 7.28, 0) },
+      { geo: new THREE.CylinderGeometry(0.035, 0.035, 0.14, 6), color: [0.85, 0.85, 0.8], mat: MX(0.55, 7.28, 0) },
+      { geo: new THREE.BoxGeometry(0.26, 0.36, 0.22), color: [0.4, 0.42, 0.44], mat: MX(0, 6.4, 0.16) }])
   ];
+  // palem raja: batang abu-abu ramping, pelepah hijau tumpah ke segala arah
+  const palmParts = [{ geo: new THREE.CylinderGeometry(0.15, 0.23, 11, 8), color: [0.74, 0.72, 0.68], mat: MX(0, 5.5, 0) },
+    { geo: new THREE.CylinderGeometry(0.16, 0.19, 1.6, 8), color: [0.38, 0.55, 0.27], mat: MX(0, 11.7, 0) }];
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2 + (i % 2) * 0.15, droop = i % 3 === 0 ? 0.25 : i % 2 ? 0.85 : 0.5;
+    const mq = new THREE.Quaternion().setFromEuler(new THREE.Euler(droop, a, 0, 'YXZ'));
+    const fg = new THREE.BoxGeometry(1.0, 0.05, 3.6); fg.translate(0, 0, 1.8);
+    palmParts.push({ geo: fg, color: i % 3 ? [0.29, 0.5, 0.22] : [0.36, 0.56, 0.26], mat: new THREE.Matrix4().compose(new THREE.Vector3(0, 12.4, 0), mq, new THREE.Vector3(1, 1, 1)) });
+  }
+  const palmGeo = mergeParts(palmParts);
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x1d1f22 });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   for (const t of tiles.values()) {
     if (t.b.length) {
@@ -959,7 +1059,21 @@ function buildTiles() {
       t.u.forEach((b, i) => { q.setFromAxisAngle(up, b[5]); m.compose(p.set(b[0], b[7], b[1]), q, sc.set(b[2], b[3], b[4])); im.setMatrixAt(i, m); im.setColorAt(i, b[6]); });
       t.meshes.push(im);
     }
-    for (const kind of [0, 1]) {
+    if (t.p.length) {
+      const im = new THREE.InstancedMesh(palmGeo, poleMat, t.p.length);
+      t.p.forEach((b, i) => { q.setFromAxisAngle(up, b[0] * 3.7 + b[1]); m.compose(p.set(b[0], 0, b[1]), q, sc.set(b[2], b[2], b[2])); im.setMatrixAt(i, m); });
+      t.meshes.push(im);
+    }
+    if (t.g.length) {
+      const im = new THREE.InstancedMesh(boxGeo, sMat, t.g.length);
+      t.g.forEach((b, i) => { q.setFromAxisAngle(up, b[5]); m.compose(p.set(b[0], b[7], b[1]), q, sc.set(b[2], b[3], b[4])); im.setMatrixAt(i, m); im.setColorAt(i, b[6]); });
+      t.meshes.push(im);
+    }
+    if (t.w.length) {
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(t.w, 3));
+      t.meshes.push(new THREE.LineSegments(lg, wireMat));
+    }
+    for (const kind of [0, 1, 2]) {
       const L = t.l.filter(x => x[3] === kind); if (!L.length) continue;
       const im = new THREE.InstancedMesh(poleGeos[kind], poleMat, L.length);
       L.forEach((b, i) => { q.setFromAxisAngle(up, b[2]); m.compose(p.set(b[0], 0, b[1]), q, sc.set(1, 1, 1)); im.setMatrixAt(i, m); });
@@ -992,7 +1106,7 @@ function buildTiles() {
     }
     for (const mesh of t.meshes) { mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh); }
     t.radius = TILE * 0.75 + 20;
-    t.b = t.r = t.t = t.u = t.l = t.s = null;
+    t.b = t.r = t.t = t.u = t.l = t.s = t.p = t.g = t.w = null;
   }
 }
 const frustum = new THREE.Frustum(), projM = new THREE.Matrix4(), tmpSphere = new THREE.Sphere();
