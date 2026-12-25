@@ -187,6 +187,8 @@ function applyGfx() {
 function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  // HP tegak: setang & dasbor diturunkan sedikit supaya jalan di depan lebih terlihat
+  placeCockpit();
 }
 window.addEventListener('resize', onResize);
 
@@ -1209,6 +1211,7 @@ const VMAX = 38.9;
 let PH = bikeOf(GAR.bike).phys;  // fisika motor yang dipakai
 let playerBike = null, cockpit = null, builtKey = '';
 const cockpitHolder = new THREE.Group(); cockpitHolder.rotation.x = 0.1; camera.add(cockpitHolder);
+function placeCockpit() { try { cockpitHolder; } catch (e) { return; } const tegak = camera.aspect < 0.8; cockpitHolder.position.set(0, tegak ? -0.075 : 0, tegak ? -0.03 : 0); }
 function rebuildPlayer(force) {
   const b = bikeOf(GAR.bike), look = savedLook(b.id), lite = gfx !== 'high';
   const key = b.id + JSON.stringify(look) + lite;
@@ -1219,7 +1222,7 @@ function rebuildPlayer(force) {
   if (cockpit) { cockpitHolder.remove(cockpit); NB.dispose(cockpit); }
   playerBike = NB.build(b.id, look, { dash: dashTex, lite }); playerBike.visible = false; scene.add(playerBike);
   cockpit = NB.build(b.id, look, { cockpit: true, dash: dashTex, lite });
-  const e = cockpit.userData.eye; cockpit.position.set(-e.x, -e.y, -e.z); cockpitHolder.add(cockpit);
+  const e = cockpit.userData.eye; cockpit.position.set(-e.x, -e.y, -e.z); cockpitHolder.add(cockpit); placeCockpit();
 }
 let camMode = 0;
 const RIVAL_BIKES = ['arus', 'bayu', 'garuda', 'kilat', 'nebula'];
@@ -1765,7 +1768,7 @@ function updateCamera(dt) {
     camera.lookAt(P.x + fx * 3, 1.0, P.z + fz * 3);
     playerBike.position.set(P.x, 0, P.z); playerBike.rotation.y = P.yaw; playerBike.userData.lean.rotation.z = P.lean;
   }
-  const targetFov = 70 + Math.min(18, v * 0.3) + (P.boosting ? 8 : 0);
+  const targetFov = (camera.aspect < 0.8 ? 82 : 70) + Math.min(18, v * 0.3) + (P.boosting ? 8 : 0); // HP tegak: pandangan lebih lebar
   if (Math.abs(camera.fov - targetFov) > 0.05) { camera.fov = lerp(camera.fov, targetFov, Math.min(1, dt * 3)); camera.updateProjectionMatrix(); }
   sky.position.set(camera.position.x, 0, camera.position.z);
 }
